@@ -17,13 +17,26 @@ const PLUM_FUR_TILE = require('../../assets/textures/plum_fur.jpg');
 const RASPBERRY_FUR_TILE = require('../../assets/textures/raspberry_fur.jpg');
 const CREAM_FELT_TILE = require('../../assets/textures/cream_felt.jpg');
 const ROSE_SHELL_FUR_TILE = require('../../assets/textures/rose_shell_fur.jpg');
+const QUILTED_FABRIC_TILE = require('../../assets/textures/quilted_fabric.jpg');
+const EMBROIDERY_TILE = require('../../assets/textures/embroidery.jpg');
 
-export function getTextureForTone(
-  tone: 'canvas' | 'surfacePlush' | 'velvetShell' | 'feltInset' | 'surface' | 'raspberry',
-  theme: PurlaTheme
-): ImageSourcePropType {
+export type PlushTone =
+  | 'canvas'
+  | 'surfacePlush'
+  | 'velvetShell'
+  | 'feltInset'
+  | 'surface'
+  | 'raspberry'
+  | 'quilted'
+  | 'embroidery'
+  | 'satin';
+
+export function getTextureForTone(tone: PlushTone, theme: PurlaTheme): ImageSourcePropType {
   if (tone === 'raspberry') return RASPBERRY_FUR_TILE;
   if (tone === 'velvetShell') return ROSE_SHELL_FUR_TILE;
+  if (tone === 'quilted') return QUILTED_FABRIC_TILE;
+  if (tone === 'embroidery') return EMBROIDERY_TILE;
+  if (tone === 'satin') return CREAM_FELT_TILE;
   return theme.mode === 'dark' ? PLUM_FUR_TILE : CREAM_FELT_TILE;
 }
 
@@ -62,8 +75,7 @@ export function PurlaAppIcon({
 }
 
 /**
- * Photorealistic seamless tiled faux-fur & wool-felt texture backdrop for native Expo views.
- * Activated whenever AccountPreferences.plushTexture is enabled.
+ * Photorealistic seamless tiled plush fur, velvet, quilted fabric, satin & embroidery texture overlay.
  */
 export function PlushTextureOverlay({
   enabled,
@@ -72,7 +84,7 @@ export function PlushTextureOverlay({
 }: {
   enabled: boolean;
   theme: PurlaTheme;
-  tone?: 'canvas' | 'surfacePlush' | 'velvetShell' | 'feltInset' | 'surface' | 'raspberry';
+  tone?: PlushTone;
 }) {
   if (!enabled) return null;
   const isDark = theme.mode === 'dark';
@@ -80,22 +92,30 @@ export function PlushTextureOverlay({
 
   const glazeColor =
     tone === 'raspberry'
-      ? 'rgba(182, 54, 108, 0.38)'
+      ? 'rgba(182, 54, 108, 0.36)'
       : tone === 'velvetShell'
         ? isDark
           ? 'rgba(72, 22, 48, 0.48)'
           : 'rgba(225, 180, 198, 0.56)'
-        : tone === 'feltInset'
+        : tone === 'quilted'
           ? isDark
-            ? 'rgba(22, 6, 15, 0.68)'
-            : 'rgba(218, 194, 182, 0.68)'
-          : tone === 'canvas'
-            ? isDark
-              ? 'rgba(28, 8, 19, 0.44)'
-              : 'rgba(247, 232, 220, 0.56)'
-            : isDark
-              ? 'rgba(54, 20, 38, 0.52)'
-              : 'rgba(255, 249, 245, 0.72)';
+            ? 'rgba(38, 12, 26, 0.56)'
+            : 'rgba(247, 232, 220, 0.58)'
+          : tone === 'embroidery'
+            ? 'rgba(64, 19, 43, 0.42)'
+            : tone === 'satin'
+              ? 'rgba(255, 241, 230, 0.78)'
+              : tone === 'feltInset'
+                ? isDark
+                  ? 'rgba(22, 6, 15, 0.68)'
+                  : 'rgba(218, 194, 182, 0.68)'
+                : tone === 'canvas'
+                  ? isDark
+                    ? 'rgba(28, 8, 19, 0.44)'
+                    : 'rgba(247, 232, 220, 0.56)'
+                  : isDark
+                    ? 'rgba(54, 20, 38, 0.52)'
+                    : 'rgba(255, 249, 245, 0.72)';
 
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
@@ -108,13 +128,13 @@ export function PlushTextureOverlay({
       <View
         style={[
           styles.topNapHighlight,
-          { backgroundColor: isDark ? 'rgba(255, 226, 240, 0.22)' : 'rgba(255, 255, 255, 0.8)' },
+          { backgroundColor: isDark || tone === 'embroidery' || tone === 'raspberry' ? 'rgba(255, 226, 240, 0.24)' : 'rgba(255, 255, 255, 0.85)' },
         ]}
       />
       <View
         style={[
           styles.bottomVelvetShade,
-          { backgroundColor: isDark ? 'rgba(10, 2, 7, 0.45)' : 'rgba(136, 70, 99, 0.16)' },
+          { backgroundColor: isDark || tone === 'embroidery' ? 'rgba(10, 2, 7, 0.48)' : 'rgba(136, 70, 99, 0.18)' },
         ]}
       />
     </View>
@@ -131,19 +151,25 @@ export function PlushCushionCard({
   children: React.ReactNode;
   theme: PurlaTheme;
   plushTexture?: boolean;
-  tone?: 'surfacePlush' | 'velvetShell' | 'feltInset' | 'surface' | 'raspberry';
+  tone?: Exclude<PlushTone, 'canvas'>;
   style?: StyleProp<ViewStyle>;
 }) {
   const bg =
     tone === 'raspberry'
       ? PURLA_COLORS.raspberryVelvet
-      : tone === 'velvetShell'
-        ? theme.velvetShell
-        : tone === 'feltInset'
-          ? theme.feltInset
-          : tone === 'surface'
-            ? theme.surface
-            : theme.surfacePlush;
+      : tone === 'satin'
+        ? PURLA_COLORS.champagneCream
+        : tone === 'embroidery'
+          ? '#4D1836'
+          : tone === 'quilted'
+            ? theme.surfacePlush
+            : tone === 'velvetShell'
+              ? theme.velvetShell
+              : tone === 'feltInset'
+                ? theme.feltInset
+                : tone === 'surface'
+                  ? theme.surface
+                  : theme.surfacePlush;
 
   const isInset = tone === 'feltInset';
 
@@ -153,7 +179,7 @@ export function PlushCushionCard({
         styles.cushionCard,
         {
           backgroundColor: bg,
-          borderColor: theme.borderSubtle,
+          borderColor: tone === 'satin' ? 'rgba(201, 78, 131, 0.35)' : theme.borderSubtle,
           shadowOpacity: plushTexture && !isInset ? (theme.mode === 'dark' ? 0.58 : 0.22) : 0,
           elevation: plushTexture && !isInset ? 7 : 0,
         },
@@ -169,14 +195,16 @@ export function PlushCushionCard({
 export function PlushAvatar({
   label,
   size = 44,
+  embroidered = false,
 }: {
   label: string;
   size?: number;
+  embroidered?: boolean;
 }) {
-  const ringRadius = Math.round((size + 8) / 2);
+  const ringRadius = Math.round((size + 10) / 2);
   return (
     <ImageBackground
-      source={ROSE_SHELL_FUR_TILE}
+      source={embroidered ? EMBROIDERY_TILE : ROSE_SHELL_FUR_TILE}
       resizeMode="repeat"
       imageStyle={{ borderRadius: ringRadius }}
       style={[
@@ -236,13 +264,13 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
   },
   avatarRing: {
-    padding: 3.5,
+    padding: 4,
     backgroundColor: PURLA_COLORS.dustyRose,
-    elevation: 4,
+    elevation: 5,
     shadowColor: '#0A0207',
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.38,
-    shadowRadius: 5,
+    shadowOpacity: 0.4,
+    shadowRadius: 6,
   },
   avatarCore: {
     backgroundColor: PURLA_COLORS.deepPlum,

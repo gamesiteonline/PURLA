@@ -19,7 +19,7 @@ import { ChatsWorkspace } from './components/ChatsWorkspace';
 import { CommunitiesAndChannels } from './components/CommunitiesAndChannels';
 import { ContactsAndCalls } from './components/ContactsAndCalls';
 import { GlobalSearchModal, NotificationsDrawer } from './components/GlobalSearchAndNotifications';
-import { AvatarView, PurlaWordmark } from './components/PlushPrimitives';
+import { AvatarView, PlushBadge, PlushCard, PlushIconButton, PurlaWordmark } from './components/PlushPrimitives';
 import { SettingsAndPrivacyCenter } from './components/SettingsAndPrivacyCenter';
 import { SocialFeedAndExplore } from './components/SocialFeedAndExplore';
 
@@ -46,7 +46,7 @@ function PurlaShell() {
       <>
         <AuthPortal />
         {toastMessage && (
-          <div className="fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-2xl bg-[#321323] text-[#F7E8DC] text-xs font-medium shadow-lg">
+          <div className="fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-2xl plush-panel text-[#F7E8DC] text-xs font-medium shadow-lg">
             {toastMessage}
           </div>
         )}
@@ -92,8 +92,8 @@ function PurlaShell() {
                 onClick={() => setActiveNav(q.id)}
                 className={`px-3.5 py-1.5 rounded-2xl text-xs font-semibold plush-btn cursor-pointer whitespace-nowrap ${
                   activeNav === q.id
-                    ? 'plush-cushion text-[#C94E83] dark:text-[#F18BA7]'
-                    : 'text-[#623D4E] dark:text-[#E3C7D3] hover:text-[#321323] dark:hover:text-[#F7E8DC]'
+                    ? 'plush-medallion'
+                    : 'plush-cushion text-[#623D4E] dark:text-[#E3C7D3]'
                 }`}
               >
                 {q.label}
@@ -107,30 +107,27 @@ function PurlaShell() {
             onClick={() => setSearchOpen(true)}
             className="px-3.5 py-1.5 rounded-full plush-felt-inset text-xs text-[#623D4E] dark:text-[#E3C7D3] inline-flex items-center gap-2 cursor-pointer"
           >
-            <Search className="w-3.5 h-3.5 text-[#C94E83]" />
+            <Search className="w-3.5 h-3.5 text-[#DF6698]" />
             <span className="hidden sm:inline">Search PURLA</span>
           </button>
 
-          <button
-            onClick={() => setNotifOpen(true)}
-            aria-label="Open notifications"
-            className="relative p-2 rounded-full plush-cushion plush-btn cursor-pointer"
-          >
-            <Bell className="w-4 h-4" />
+          <div className="relative">
+            <PlushIconButton size="sm" variant="velvet" onClick={() => setNotifOpen(true)} aria-label="Open notifications">
+              <Bell className="w-4 h-4" />
+            </PlushIconButton>
             {unreadNotifications > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full plush-medallion text-[10px] font-mono-tabular flex items-center justify-center">
-                {unreadNotifications}
-              </span>
+              <PlushBadge className="absolute -top-1.5 -right-1.5 pointer-events-none">{unreadNotifications}</PlushBadge>
             )}
-          </button>
+          </div>
 
-          <button
+          <PlushIconButton
+            size="sm"
+            variant="velvet"
             onClick={toggleTheme}
             aria-label="Toggle Light or Dark Plush theme"
-            className="p-2 rounded-full plush-cushion plush-btn cursor-pointer"
           >
             {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          </button>
+          </PlushIconButton>
 
           <button
             onClick={() => setActiveNav('settings')}
@@ -142,7 +139,7 @@ function PurlaShell() {
         </div>
       </header>
 
-      {/* Main Content Body: Desktop Left Velvet Rail + Active Workspace */}
+      {/* Main Content Body */}
       <div className="flex-1 flex min-h-0">
         <nav
           aria-label="Primary navigation"
@@ -159,7 +156,7 @@ function PurlaShell() {
                   className={`w-full px-3.5 py-2.5 rounded-2xl flex items-center justify-center lg:justify-between gap-2 text-sm font-semibold plush-btn cursor-pointer whitespace-nowrap ${
                     active
                       ? 'plush-medallion'
-                      : 'text-[#321323] dark:text-[#F7E8DC] hover:bg-white/30 dark:hover:bg-[#321323]/40'
+                      : 'text-[#321323] dark:text-[#F7E8DC] hover:bg-white/25 dark:hover:bg-[#321323]/40'
                   }`}
                 >
                   <span className="flex items-center gap-3">
@@ -167,21 +164,21 @@ function PurlaShell() {
                     <span className="hidden lg:inline">{item.label}</span>
                   </span>
                   {item.id === 'chats' && totalUnreadChats > 0 && (
-                    <span className="hidden lg:inline-flex min-w-[20px] h-[20px] px-1.5 rounded-full bg-white/25 text-white text-[11px] font-mono-tabular items-center justify-center">
+                    <PlushBadge tone={active ? 'satin' : 'fur'} className="hidden lg:inline-flex">
                       {totalUnreadChats}
-                    </span>
+                    </PlushBadge>
                   )}
                 </button>
               );
             })}
           </div>
 
-          <div className="hidden lg:block p-3.5 rounded-2xl plush-cushion text-xs space-y-1">
-            <p className="font-display font-bold text-[#321323] dark:text-[#F7E8DC]">PURLA Privacy First</p>
-            <p className="text-[#623D4E] dark:text-[#E3C7D3] leading-relaxed">
+          <PlushCard material="embroidery" className="hidden lg:block p-3.5 text-xs space-y-1 text-[#FFF3EA]">
+            <p className="font-display font-bold">PURLA Privacy First</p>
+            <p className="opacity-90 leading-relaxed">
               Independent messaging & social space. Zero ad-driven ranking.
             </p>
-          </div>
+          </PlushCard>
         </nav>
 
         <main className="flex-1 flex flex-col min-w-0 min-h-0 pb-16 md:pb-0">
@@ -196,7 +193,7 @@ function PurlaShell() {
         </main>
       </div>
 
-      {/* Mobile Bottom Cushion Tab Bar (Thumb Zone) */}
+      {/* Mobile Bottom Cushion Tab Bar */}
       <nav
         aria-label="Mobile navigation"
         className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 px-2 plush-velvet-shell plush-nap border-t border-[#321323]/12 dark:border-[#F7E8DC]/12 grid grid-cols-5 items-center gap-1"
@@ -209,7 +206,7 @@ function PurlaShell() {
               key={item.id}
               onClick={() => setActiveNav(item.id)}
               className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-2xl text-[10px] font-semibold plush-btn cursor-pointer ${
-                active ? 'plush-cushion text-[#C94E83] dark:text-[#F7E8DC]' : 'text-[#623D4E] dark:text-[#E3C7D3]'
+                active ? 'plush-medallion' : 'text-[#623D4E] dark:text-[#E3C7D3]'
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -224,7 +221,7 @@ function PurlaShell() {
       <CallOverlay />
 
       {toastMessage && (
-        <div className="fixed bottom-16 md:bottom-6 right-6 z-50 px-4 py-2.5 rounded-2xl bg-[#321323] text-[#F7E8DC] text-xs font-medium shadow-lg">
+        <div className="fixed bottom-16 md:bottom-6 right-6 z-50 px-4 py-2.5 rounded-2xl plush-panel text-[#F7E8DC] text-xs font-medium shadow-xl">
           {toastMessage}
         </div>
       )}

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowRight, CheckCircle2, Eye, EyeOff, Mail, Moon, Sun, UserCheck } from 'lucide-react';
 import { usePurla } from '../context/PurlaContext';
-import { PlushButton } from './PlushPrimitives';
+import { PlushButton, PlushIconButton, PlushTextField } from './PlushPrimitives';
 
 type AuthMode = 'welcome' | 'login' | 'register' | 'verify' | 'recover' | 'setup';
 
@@ -9,14 +9,12 @@ export function AuthPortal() {
   const { api, completeAuth, theme, toggleTheme, showToast } = usePurla();
   const [mode, setMode] = useState<AuthMode>('welcome');
 
-  // Login state
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Register state
   const [regEmail, setRegEmail] = useState('');
   const [regUsername, setRegUsername] = useState('');
   const [regDisplayName, setRegDisplayName] = useState('');
@@ -24,7 +22,6 @@ export function AuthPortal() {
   const [regPhone, setRegPhone] = useState('');
   const [usernameStatus, setUsernameStatus] = useState<{ available?: boolean; reason?: string } | null>(null);
 
-  // Verification & Setup state
   const [pendingAuth, setPendingAuth] = useState<any>(null);
   const [verifyCode, setVerifyCode] = useState('');
   const [verifyHint, setVerifyHint] = useState('');
@@ -32,7 +29,6 @@ export function AuthPortal() {
   const [setupOccupation, setSetupOccupation] = useState('');
   const [setupInterests, setSetupInterests] = useState('design, privacy');
 
-  // Recovery state
   const [recEmail, setRecEmail] = useState('');
   const [recCode, setRecCode] = useState('');
   const [recNewPassword, setRecNewPassword] = useState('');
@@ -206,14 +202,16 @@ export function AuthPortal() {
       <main className="flex-1 w-full max-w-md mx-auto px-5 py-10 flex items-center justify-center">
         <section className="w-full">
           <div className="plush-surface rounded-3xl p-7 sm:p-8 w-full space-y-6 relative">
-            <button
+            <PlushIconButton
               type="button"
+              size="sm"
+              variant="velvet"
               onClick={toggleTheme}
               aria-label={theme === 'dark' ? 'Switch to light plush theme' : 'Switch to dark plush theme'}
-              className="absolute top-5 right-5 p-2 rounded-xl plush-cushion text-[#623D4E] dark:text-[#E3C7D3] hover:text-[#C94E83] transition-colors cursor-pointer"
+              className="absolute top-5 right-5"
             >
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
+            </PlushIconButton>
 
             {mode === 'welcome' && (
               <div className="space-y-6">
@@ -221,22 +219,22 @@ export function AuthPortal() {
                   <img
                     src="/assets/aistudio/file_000000009da481faa2d2e6abdd2283b8_fec1df50.png"
                     alt="PURLA icon"
-                    className="w-16 h-16 rounded-2xl object-cover shadow-[0_6px_14px_rgba(50,19,35,0.4)]"
+                    className="w-16 h-16 rounded-2xl object-cover shadow-[0_6px_14px_rgba(50,19,35,0.4)] ring-1 ring-white/30"
                   />
                   <h1 className="font-display font-bold text-2xl tracking-tight">Enter PURLA</h1>
                 </div>
 
-                {error && <div className="p-3 rounded-xl bg-[#C93B52]/10 text-[#C93B52] text-xs font-medium">{error}</div>}
+                {error && <div className="p-3 rounded-2xl bg-[#C93B52]/15 text-[#E54D67] text-xs font-medium">{error}</div>}
 
                 <div className="space-y-3">
-                  <PlushButton size="lg" className="w-full" onClick={handleDemoSignIn} disabled={loading}>
+                  <PlushButton size="lg" className="w-full" onClick={handleDemoSignIn} loading={loading}>
                     <UserCheck className="w-4 h-4" />
-                    {loading ? 'Connecting...' : 'Sign in as Alex Rivera (Live Demo)'}
+                    Sign in as Alex Rivera (Live Demo)
                   </PlushButton>
-                  <PlushButton size="lg" variant="secondary" className="w-full" onClick={() => setMode('login')}>
+                  <PlushButton size="lg" variant="velvet" className="w-full" onClick={() => setMode('login')}>
                     Sign in with email or username
                   </PlushButton>
-                  <PlushButton size="lg" variant="ghost" className="w-full" onClick={() => setMode('register')}>
+                  <PlushButton size="lg" variant="champagne" className="w-full" onClick={() => setMode('register')}>
                     Create a new PURLA account
                     <ArrowRight className="w-4 h-4" />
                   </PlushButton>
@@ -250,21 +248,18 @@ export function AuthPortal() {
                   <h2 className="font-display font-bold text-2xl">Sign in</h2>
                   <p className="text-xs text-[#684A58] dark:text-[#D4B7C3] mt-1">Use your email or @username</p>
                 </div>
-                {error && <div className="p-3 rounded-xl bg-[#C93B52]/10 text-[#C93B52] text-xs font-medium">{error}</div>}
+                {error && <div className="p-3 rounded-2xl bg-[#C93B52]/15 text-[#E54D67] text-xs font-medium">{error}</div>}
+
+                <PlushTextField
+                  label="Email or username"
+                  required
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
+                  placeholder="alex@purla.app or alex_rivera"
+                />
 
                 <label className="block space-y-1.5">
-                  <span className="text-xs font-medium">Email or username</span>
-                  <input
-                    required
-                    value={identifier}
-                    onChange={(e) => setIdentifier(e.target.value)}
-                    placeholder="alex@purla.app or alex_rivera"
-                    className="w-full rounded-xl px-3.5 py-2.5 text-sm plush-felt-inset text-[#321323] dark:text-[#F7E8DC] placeholder:text-[#886173] dark:placeholder:text-[#B994A6] outline-none"
-                  />
-                </label>
-
-                <label className="block space-y-1.5">
-                  <span className="text-xs font-medium">Password</span>
+                  <span className="text-xs font-medium text-[#623D4E] dark:text-[#E3C7D3]">Password</span>
                   <div className="relative">
                     <input
                       required
@@ -272,13 +267,13 @@ export function AuthPortal() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Enter your password"
-                      className="w-full rounded-xl px-3.5 py-2.5 pr-10 text-sm plush-felt-inset text-[#321323] dark:text-[#F7E8DC] placeholder:text-[#886173] dark:placeholder:text-[#B994A6] outline-none"
+                      className="w-full rounded-2xl px-3.5 py-2.5 pr-10 text-sm plush-felt-inset text-[#321323] dark:text-[#F7E8DC] placeholder:text-[#886173] dark:placeholder:text-[#B994A6] outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPass(!showPass)}
                       aria-label="Toggle password visibility"
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8C6D7B]"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8C6D7B] cursor-pointer"
                     >
                       {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -286,7 +281,7 @@ export function AuthPortal() {
                 </label>
 
                 <div className="flex items-center justify-between text-xs">
-                  <button type="button" onClick={() => setMode('recover')} className="text-[#C94E83] hover:underline cursor-pointer">
+                  <button type="button" onClick={() => setMode('recover')} className="text-[#DF6698] hover:underline cursor-pointer">
                     Forgot password?
                   </button>
                   <button type="button" onClick={() => setMode('register')} className="text-[#684A58] dark:text-[#D4B7C3] hover:underline cursor-pointer">
@@ -298,8 +293,8 @@ export function AuthPortal() {
                   <PlushButton type="button" variant="secondary" onClick={() => setMode('welcome')}>
                     Back
                   </PlushButton>
-                  <PlushButton type="submit" className="flex-1" disabled={loading}>
-                    {loading ? 'Signing in...' : 'Sign in'}
+                  <PlushButton type="submit" className="flex-1" loading={loading}>
+                    Sign in
                   </PlushButton>
                 </div>
               </form>
@@ -311,76 +306,63 @@ export function AuthPortal() {
                   <h2 className="font-display font-bold text-2xl">Create your account</h2>
                   <p className="text-xs text-[#684A58] dark:text-[#D4B7C3] mt-1">Choose a unique handle and set your password</p>
                 </div>
-                {error && <div className="p-3 rounded-xl bg-[#C93B52]/10 text-[#C93B52] text-xs font-medium">{error}</div>}
+                {error && <div className="p-3 rounded-2xl bg-[#C93B52]/15 text-[#E54D67] text-xs font-medium">{error}</div>}
 
-                <label className="block space-y-1">
-                  <span className="text-xs font-medium">Display name</span>
-                  <input
-                    required
-                    value={regDisplayName}
-                    onChange={(e) => setRegDisplayName(e.target.value)}
-                    placeholder="Sora Mensah"
-                    className="w-full rounded-xl px-3.5 py-2 text-sm plush-felt-inset text-[#321323] dark:text-[#F7E8DC] placeholder:text-[#886173] dark:placeholder:text-[#B994A6] outline-none"
-                  />
-                </label>
+                <PlushTextField
+                  label="Display name"
+                  required
+                  value={regDisplayName}
+                  onChange={(e) => setRegDisplayName(e.target.value)}
+                  placeholder="Sora Mensah"
+                />
 
-                <label className="block space-y-1">
-                  <span className="text-xs font-medium">Username</span>
-                  <input
+                <div>
+                  <PlushTextField
+                    label="Username"
                     required
                     value={regUsername}
                     onChange={(e) => handleCheckUsername(e.target.value)}
                     placeholder="sora_m"
-                    className="w-full rounded-xl px-3.5 py-2 text-sm plush-felt-inset text-[#321323] dark:text-[#F7E8DC] placeholder:text-[#886173] dark:placeholder:text-[#B994A6] outline-none"
                   />
                   {usernameStatus && (
-                    <p className={`text-[11px] ${usernameStatus.available ? 'text-[#2E8B6E]' : 'text-[#C93B52]'}`}>
+                    <p className={`text-[11px] mt-1 ${usernameStatus.available ? 'text-[#3CD070]' : 'text-[#E54D67]'}`}>
                       {usernameStatus.available ? `@${regUsername.toLowerCase()} is available` : usernameStatus.reason}
                     </p>
                   )}
-                </label>
+                </div>
 
-                <label className="block space-y-1">
-                  <span className="text-xs font-medium">Email address</span>
-                  <input
-                    required
-                    type="email"
-                    value={regEmail}
-                    onChange={(e) => setRegEmail(e.target.value)}
-                    placeholder="sora@example.com"
-                    className="w-full rounded-xl px-3.5 py-2 text-sm plush-felt-inset text-[#321323] dark:text-[#F7E8DC] placeholder:text-[#886173] dark:placeholder:text-[#B994A6] outline-none"
-                  />
-                </label>
+                <PlushTextField
+                  label="Email address"
+                  required
+                  type="email"
+                  value={regEmail}
+                  onChange={(e) => setRegEmail(e.target.value)}
+                  placeholder="sora@example.com"
+                />
 
-                <label className="block space-y-1">
-                  <span className="text-xs font-medium">Phone (optional, private by default)</span>
-                  <input
-                    value={regPhone}
-                    onChange={(e) => setRegPhone(e.target.value)}
-                    placeholder="+254 700 000000"
-                    className="w-full rounded-xl px-3.5 py-2 text-sm plush-felt-inset text-[#321323] dark:text-[#F7E8DC] placeholder:text-[#886173] dark:placeholder:text-[#B994A6] outline-none"
-                  />
-                </label>
+                <PlushTextField
+                  label="Phone (optional, private by default)"
+                  value={regPhone}
+                  onChange={(e) => setRegPhone(e.target.value)}
+                  placeholder="+254 700 000000"
+                />
 
-                <label className="block space-y-1">
-                  <span className="text-xs font-medium">Password (8+ characters)</span>
-                  <input
-                    required
-                    type="password"
-                    minLength={8}
-                    value={regPassword}
-                    onChange={(e) => setRegPassword(e.target.value)}
-                    placeholder="Create a strong password"
-                    className="w-full rounded-xl px-3.5 py-2 text-sm plush-felt-inset text-[#321323] dark:text-[#F7E8DC] placeholder:text-[#886173] dark:placeholder:text-[#B994A6] outline-none"
-                  />
-                </label>
+                <PlushTextField
+                  label="Password (8+ characters)"
+                  required
+                  type="password"
+                  minLength={8}
+                  value={regPassword}
+                  onChange={(e) => setRegPassword(e.target.value)}
+                  placeholder="Create a strong password"
+                />
 
                 <div className="flex gap-2 pt-2">
                   <PlushButton type="button" variant="secondary" onClick={() => setMode('welcome')}>
                     Back
                   </PlushButton>
-                  <PlushButton type="submit" className="flex-1" disabled={loading}>
-                    {loading ? 'Creating...' : 'Continue'}
+                  <PlushButton type="submit" className="flex-1" loading={loading}>
+                    Continue
                   </PlushButton>
                 </div>
               </form>
@@ -388,7 +370,7 @@ export function AuthPortal() {
 
             {mode === 'verify' && (
               <form onSubmit={handleVerifyEmail} className="space-y-4">
-                <div className="flex items-center gap-2 text-[#C94E83]">
+                <div className="flex items-center gap-2 text-[#DF6698]">
                   <Mail className="w-5 h-5" />
                   <h2 className="font-display font-bold text-xl">Verify your email</h2>
                 </div>
@@ -400,19 +382,19 @@ export function AuthPortal() {
                     </span>
                   )}
                 </p>
-                {error && <div className="p-3 rounded-xl bg-[#C93B52]/10 text-[#C93B52] text-xs font-medium">{error}</div>}
-                <input
+                {error && <div className="p-3 rounded-2xl bg-[#C93B52]/15 text-[#E54D67] text-xs font-medium">{error}</div>}
+                <PlushTextField
                   required
                   value={verifyCode}
                   onChange={(e) => setVerifyCode(e.target.value)}
                   placeholder="6-digit code"
-                  className="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono-tabular tracking-widest plush-felt-inset text-[#321323] dark:text-[#F7E8DC] placeholder:text-[#886173] dark:placeholder:text-[#B994A6] outline-none"
+                  className="font-mono-tabular tracking-widest"
                 />
                 <div className="flex gap-2">
                   <PlushButton type="button" variant="secondary" onClick={() => setMode('setup')}>
                     Skip for now
                   </PlushButton>
-                  <PlushButton type="submit" className="flex-1" disabled={loading}>
+                  <PlushButton type="submit" className="flex-1" loading={loading}>
                     Verify & Continue
                   </PlushButton>
                 </div>
@@ -421,38 +403,29 @@ export function AuthPortal() {
 
             {mode === 'setup' && (
               <form onSubmit={handleFinishSetup} className="space-y-4">
-                <div className="flex items-center gap-2 text-[#2E8B6E]">
+                <div className="flex items-center gap-2 text-[#3CD070]">
                   <CheckCircle2 className="w-5 h-5" />
                   <h2 className="font-display font-bold text-xl">Personalize your profile</h2>
                 </div>
-                <label className="block space-y-1">
-                  <span className="text-xs font-medium">Short bio</span>
-                  <input
-                    value={setupBio}
-                    onChange={(e) => setSetupBio(e.target.value)}
-                    placeholder="What brings you to PURLA?"
-                    className="w-full rounded-xl px-3.5 py-2 text-sm plush-felt-inset text-[#321323] dark:text-[#F7E8DC] placeholder:text-[#886173] dark:placeholder:text-[#B994A6] outline-none"
-                  />
-                </label>
-                <label className="block space-y-1">
-                  <span className="text-xs font-medium">Occupation or focus (optional)</span>
-                  <input
-                    value={setupOccupation}
-                    onChange={(e) => setSetupOccupation(e.target.value)}
-                    placeholder="Designer, Writer, Researcher..."
-                    className="w-full rounded-xl px-3.5 py-2 text-sm plush-felt-inset text-[#321323] dark:text-[#F7E8DC] placeholder:text-[#886173] dark:placeholder:text-[#B994A6] outline-none"
-                  />
-                </label>
-                <label className="block space-y-1">
-                  <span className="text-xs font-medium">Interests (comma-separated)</span>
-                  <input
-                    value={setupInterests}
-                    onChange={(e) => setSetupInterests(e.target.value)}
-                    placeholder="design, textiles, privacy, sound"
-                    className="w-full rounded-xl px-3.5 py-2 text-sm plush-felt-inset text-[#321323] dark:text-[#F7E8DC] placeholder:text-[#886173] dark:placeholder:text-[#B994A6] outline-none"
-                  />
-                </label>
-                <PlushButton type="submit" className="w-full" disabled={loading}>
+                <PlushTextField
+                  label="Short bio"
+                  value={setupBio}
+                  onChange={(e) => setSetupBio(e.target.value)}
+                  placeholder="What brings you to PURLA?"
+                />
+                <PlushTextField
+                  label="Occupation or focus (optional)"
+                  value={setupOccupation}
+                  onChange={(e) => setSetupOccupation(e.target.value)}
+                  placeholder="Designer, Writer, Researcher..."
+                />
+                <PlushTextField
+                  label="Interests (comma-separated)"
+                  value={setupInterests}
+                  onChange={(e) => setSetupInterests(e.target.value)}
+                  placeholder="design, textiles, privacy, sound"
+                />
+                <PlushButton type="submit" className="w-full" loading={loading}>
                   Enter PURLA Workspace
                 </PlushButton>
               </form>
@@ -461,25 +434,22 @@ export function AuthPortal() {
             {mode === 'recover' && (
               <div className="space-y-4">
                 <h2 className="font-display font-bold text-2xl">Recover access</h2>
-                {error && <div className="p-3 rounded-xl bg-[#C93B52]/10 text-[#C93B52] text-xs font-medium">{error}</div>}
+                {error && <div className="p-3 rounded-2xl bg-[#C93B52]/15 text-[#E54D67] text-xs font-medium">{error}</div>}
                 {recStage === 'request' ? (
                   <form onSubmit={handleRecoveryRequest} className="space-y-4">
-                    <label className="block space-y-1">
-                      <span className="text-xs font-medium">Account email</span>
-                      <input
-                        required
-                        type="email"
-                        value={recEmail}
-                        onChange={(e) => setRecEmail(e.target.value)}
-                        placeholder="you@example.com"
-                        className="w-full rounded-xl px-3.5 py-2.5 text-sm plush-felt-inset text-[#321323] dark:text-[#F7E8DC] placeholder:text-[#886173] dark:placeholder:text-[#B994A6] outline-none"
-                      />
-                    </label>
+                    <PlushTextField
+                      label="Account email"
+                      required
+                      type="email"
+                      value={recEmail}
+                      onChange={(e) => setRecEmail(e.target.value)}
+                      placeholder="you@example.com"
+                    />
                     <div className="flex gap-2">
                       <PlushButton type="button" variant="secondary" onClick={() => setMode('login')}>
                         Back
                       </PlushButton>
-                      <PlushButton type="submit" className="flex-1" disabled={loading}>
+                      <PlushButton type="submit" className="flex-1" loading={loading}>
                         Send Recovery Code
                       </PlushButton>
                     </div>
@@ -487,27 +457,25 @@ export function AuthPortal() {
                 ) : (
                   <form onSubmit={handlePasswordReset} className="space-y-3">
                     {recHint && (
-                      <p className="text-xs font-mono-tabular p-2 rounded-xl bg-[#F7E8DC] dark:bg-[#2C1422]">
+                      <p className="text-xs font-mono-tabular p-2 rounded-xl plush-felt-inset">
                         Recovery code: {recHint}
                       </p>
                     )}
-                    <input
+                    <PlushTextField
                       required
                       value={recCode}
                       onChange={(e) => setRecCode(e.target.value)}
                       placeholder="Recovery code"
-                      className="w-full rounded-xl px-3.5 py-2 text-sm plush-felt-inset text-[#321323] dark:text-[#F7E8DC] placeholder:text-[#886173] dark:placeholder:text-[#B994A6] outline-none"
                     />
-                    <input
+                    <PlushTextField
                       required
                       type="password"
                       minLength={8}
                       value={recNewPassword}
                       onChange={(e) => setRecNewPassword(e.target.value)}
                       placeholder="New password (8+ characters)"
-                      className="w-full rounded-xl px-3.5 py-2 text-sm plush-felt-inset text-[#321323] dark:text-[#F7E8DC] placeholder:text-[#886173] dark:placeholder:text-[#B994A6] outline-none"
                     />
-                    <PlushButton type="submit" className="w-full" disabled={loading}>
+                    <PlushButton type="submit" className="w-full" loading={loading}>
                       Update Password
                     </PlushButton>
                   </form>

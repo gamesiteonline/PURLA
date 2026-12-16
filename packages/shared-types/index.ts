@@ -66,6 +66,7 @@ export interface AccountPreferences {
   quietHoursStart: string;
   quietHoursEnd: string;
   notificationSound: boolean;
+  notificationTone: string;
   notificationVibration: boolean;
   notifyMessages: boolean;
   notifyCalls: boolean;

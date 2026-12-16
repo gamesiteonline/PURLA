@@ -1,8 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Lock, Plus, Radio, ShieldAlert, Users, X } from 'lucide-react';
+import { Check, Lock, Plus, Radio, ShieldAlert, Users } from 'lucide-react';
 import type { ChannelInfo, CommunityInfo } from '../../packages/shared-types';
 import { usePurla } from '../context/PurlaContext';
-import { AvatarView, PlushButton, QrShareModal } from './PlushPrimitives';
+import {
+  AvatarView,
+  PlushButton,
+  PlushCard,
+  PlushDialog,
+  PlushTextArea,
+  PlushTextField,
+  PlushToggle,
+  QrShareModal,
+} from './PlushPrimitives';
 
 export function CommunitiesAndChannels({ mode }: { mode: 'communities' | 'channels' }) {
   const { api, showToast } = usePurla();
@@ -12,7 +21,6 @@ export function CommunitiesAndChannels({ mode }: { mode: 'communities' | 'channe
   const [createOpen, setCreateOpen] = useState(false);
   const [shareItem, setShareItem] = useState<{ title: string; subtitle: string; url: string } | null>(null);
 
-  // Form fields
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('Design');
@@ -80,11 +88,11 @@ export function CommunitiesAndChannels({ mode }: { mode: 'communities' | 'channe
         {mode === 'communities' ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {communities.map((comm) => (
-              <div key={comm.id} className="plush-surface rounded-3xl p-5 flex flex-col justify-between gap-4">
+              <PlushCard key={comm.id} material="velvet" className="p-5 flex flex-col justify-between gap-4">
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <AvatarView src={comm.avatarUrl} name={comm.name} size="md" />
+                      <AvatarView src={comm.avatarUrl} name={comm.name} size="md" embroidered />
                       <div>
                         <h3 className="font-display font-bold text-base">{comm.name}</h3>
                         <p className="text-xs text-[#8C6D7B]">
@@ -113,7 +121,7 @@ export function CommunitiesAndChannels({ mode }: { mode: 'communities' | 'channe
                   </div>
                   <p className="text-sm text-[#684A58] dark:text-[#D4B7C3]">{comm.description}</p>
                   {comm.rules && (
-                    <div className="p-3 rounded-2xl plush-felt-inset text-xs text-[#623D4E] dark:text-[#E3C7D3] whitespace-pre-line">
+                    <div className="p-3 rounded-2xl plush-stitch text-xs text-[#623D4E] dark:text-[#E3C7D3] whitespace-pre-line">
                       <span className="font-semibold text-[#321323] dark:text-[#F7E8DC] block mb-1">Community Rules</span>
                       {comm.rules}
                     </div>
@@ -123,7 +131,9 @@ export function CommunitiesAndChannels({ mode }: { mode: 'communities' | 'channe
                   <span className="text-[#8C6D7B] inline-flex items-center gap-1">
                     <Users className="w-3.5 h-3.5" /> Role: {comm.myRole || 'Visitor'}
                   </span>
-                  <button
+                  <PlushButton
+                    size="sm"
+                    variant="champagne"
                     onClick={() =>
                       setShareItem({
                         title: comm.name,
@@ -131,21 +141,20 @@ export function CommunitiesAndChannels({ mode }: { mode: 'communities' | 'channe
                         url: `${window.location.origin}/?community=${comm.slug}`,
                       })
                     }
-                    className="text-[#C94E83] font-medium hover:underline cursor-pointer"
                   >
                     Share invite
-                  </button>
+                  </PlushButton>
                 </div>
-              </div>
+              </PlushCard>
             ))}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {channels.map((ch) => (
-              <div key={ch.id} className="plush-surface rounded-3xl p-5 flex flex-col justify-between gap-4">
+              <PlushCard key={ch.id} material="velvet" className="p-5 flex flex-col justify-between gap-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <AvatarView src={ch.avatarUrl} name={ch.name} size="md" />
+                    <AvatarView src={ch.avatarUrl} name={ch.name} size="md" embroidered />
                     <div>
                       <div className="flex items-center gap-1.5">
                         <h3 className="font-display font-bold text-base">{ch.name}</h3>
@@ -182,7 +191,9 @@ export function CommunitiesAndChannels({ mode }: { mode: 'communities' | 'channe
                 <p className="text-sm text-[#684A58] dark:text-[#D4B7C3]">{ch.description}</p>
                 <div className="flex items-center justify-between pt-2 border-t border-[#321323]/8 text-xs">
                   <span className="text-[#8C6D7B]">Handle: @{ch.slug}</span>
-                  <button
+                  <PlushButton
+                    size="sm"
+                    variant="champagne"
                     onClick={() =>
                       setShareItem({
                         title: ch.name,
@@ -190,21 +201,19 @@ export function CommunitiesAndChannels({ mode }: { mode: 'communities' | 'channe
                         url: `${window.location.origin}/?channel=${ch.slug}`,
                       })
                     }
-                    className="text-[#C94E83] font-medium hover:underline cursor-pointer"
                   >
                     Share channel QR
-                  </button>
+                  </PlushButton>
                 </div>
-              </div>
+              </PlushCard>
             ))}
           </div>
         )}
 
-        {/* Moderation Queue for Communities */}
         {mode === 'communities' && reports.length > 0 && (
-          <div className="plush-surface rounded-3xl p-5 space-y-3">
+          <PlushCard material="quilted" className="p-5 space-y-3">
             <div className="flex items-center gap-2">
-              <ShieldAlert className="w-4 h-4 text-[#C94E83]" />
+              <ShieldAlert className="w-4 h-4 text-[#DF6698]" />
               <h3 className="font-display font-bold text-base">Community Moderation Queue</h3>
             </div>
             <div className="divide-y divide-[#321323]/8">
@@ -233,68 +242,56 @@ export function CommunitiesAndChannels({ mode }: { mode: 'communities' | 'channe
                 </div>
               ))}
             </div>
-          </div>
+          </PlushCard>
         )}
       </div>
 
-      {createOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <form onSubmit={handleCreate} className="plush-surface rounded-3xl max-w-md w-full p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="font-display font-bold text-lg">
-                {mode === 'communities' ? 'Create Community' : 'Create Broadcast Channel'}
-              </h3>
-              <button type="button" onClick={() => setCreateOpen(false)}>
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <input
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Name"
-              className="w-full rounded-xl px-3.5 py-2.5 text-sm plush-felt-inset text-[#321323] dark:text-[#F7E8DC] outline-none"
+      <PlushDialog
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        title={mode === 'communities' ? 'Create Community' : 'Create Broadcast Channel'}
+        material="velvet"
+      >
+        <form onSubmit={handleCreate} className="space-y-3.5">
+          <PlushTextField required value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" />
+          <PlushTextArea
+            required
+            rows={3}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Describe the focus and purpose..."
+          />
+          {mode === 'communities' ? (
+            <>
+              <PlushTextField
+                required
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                placeholder="Category (e.g. Design, Audio, Privacy)"
+              />
+              <PlushTextArea
+                rows={2}
+                value={rules}
+                onChange={(e) => setRules(e.target.value)}
+                placeholder="Community rules"
+              />
+            </>
+          ) : (
+            <PlushToggle
+              checked={isPrivate}
+              onChange={setIsPrivate}
+              label="Private invite-only channel"
+              description="Only invited subscribers can view posts"
             />
-            <textarea
-              required
-              rows={3}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Describe the focus and purpose..."
-              className="w-full rounded-xl px-3.5 py-2 text-sm plush-felt-inset text-[#321323] dark:text-[#F7E8DC] outline-none"
-            />
-            {mode === 'communities' ? (
-              <>
-                <input
-                  required
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  placeholder="Category (e.g. Design, Audio, Privacy)"
-                  className="w-full rounded-xl px-3.5 py-2 text-sm plush-felt-inset text-[#321323] dark:text-[#F7E8DC] outline-none"
-                />
-                <textarea
-                  rows={2}
-                  value={rules}
-                  onChange={(e) => setRules(e.target.value)}
-                  placeholder="Community rules"
-                  className="w-full rounded-xl px-3.5 py-2 text-sm plush-felt-inset text-[#321323] dark:text-[#F7E8DC] outline-none"
-                />
-              </>
-            ) : (
-              <label className="flex items-center gap-2 text-xs">
-                <input type="checkbox" checked={isPrivate} onChange={(e) => setIsPrivate(e.target.checked)} />
-                Private invite-only channel
-              </label>
-            )}
-            <div className="flex justify-end gap-2">
-              <PlushButton type="button" variant="secondary" onClick={() => setCreateOpen(false)}>
-                Cancel
-              </PlushButton>
-              <PlushButton type="submit">Create</PlushButton>
-            </div>
-          </form>
-        </div>
-      )}
+          )}
+          <div className="flex justify-end gap-2 pt-2">
+            <PlushButton type="button" variant="secondary" onClick={() => setCreateOpen(false)}>
+              Cancel
+            </PlushButton>
+            <PlushButton type="submit">Create</PlushButton>
+          </div>
+        </form>
+      </PlushDialog>
 
       {shareItem && (
         <QrShareModal

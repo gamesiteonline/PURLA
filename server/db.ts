@@ -88,6 +88,7 @@ db.exec(`
     quiet_hours_start TEXT NOT NULL DEFAULT '22:00',
     quiet_hours_end TEXT NOT NULL DEFAULT '07:00',
     notification_sound INTEGER NOT NULL DEFAULT 1,
+    notification_tone TEXT NOT NULL DEFAULT 'purla_velvet_chime',
     notification_vibration INTEGER NOT NULL DEFAULT 1,
     notify_messages INTEGER NOT NULL DEFAULT 1,
     notify_calls INTEGER NOT NULL DEFAULT 1,
@@ -365,6 +366,12 @@ db.exec(`
 
 try {
   db.exec(`ALTER TABLE account_preferences ADD COLUMN plush_texture INTEGER NOT NULL DEFAULT 1;`);
+} catch {
+  // Column already exists
+}
+
+try {
+  db.exec(`ALTER TABLE account_preferences ADD COLUMN notification_tone TEXT NOT NULL DEFAULT 'purla_velvet_chime';`);
 } catch {
   // Column already exists
 }

@@ -6,14 +6,23 @@ import {
   Image as ImageIcon,
   MessageSquare,
   Share2,
-  Sparkles,
   Trash2,
   UserPlus,
 } from 'lucide-react';
 import type { PostComment, SocialPost, UserProfile } from '../../packages/shared-types';
 import { formatRelativeTime } from '../../packages/shared-utils';
 import { usePurla } from '../context/PurlaContext';
-import { AvatarView, PlushButton, QrShareModal, ReportModal } from './PlushPrimitives';
+import {
+  AvatarView,
+  PlushButton,
+  PlushCard,
+  PlushEmojiGlyph,
+  PlushIconButton,
+  PlushSegmentedControl,
+  PlushSelect,
+  QrShareModal,
+  ReportModal,
+} from './PlushPrimitives';
 import { StoriesStrip } from './StoriesBarAndViewer';
 
 export function SocialFeedAndExplore({ initialMode = 'feed' }: { initialMode?: 'feed' | 'explore' }) {
@@ -25,12 +34,10 @@ export function SocialFeedAndExplore({ initialMode = 'feed' }: { initialMode?: '
   const [risingCreators, setRisingCreators] = useState<UserProfile[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Composer
   const [body, setBody] = useState('');
   const [visibility, setVisibility] = useState<'public' | 'followers' | 'contacts'>('public');
   const [mediaUrls, setMediaUrls] = useState<string[]>([]);
 
-  // Comments & Transparency
   const [openCommentsPostId, setOpenCommentsPostId] = useState<string | null>(null);
   const [commentsByPost, setCommentsByPost] = useState<Record<string, PostComment[]>>({});
   const [commentDraft, setCommentDraft] = useState('');
@@ -111,7 +118,6 @@ export function SocialFeedAndExplore({ initialMode = 'feed' }: { initialMode?: '
       <StoriesStrip />
 
       <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Main Feed Column */}
         <div className="lg:col-span-8 space-y-5">
           {/* Post Composer */}
           <form onSubmit={handlePublishPost} className="plush-surface rounded-3xl p-5 space-y-3">
@@ -135,20 +141,21 @@ export function SocialFeedAndExplore({ initialMode = 'feed' }: { initialMode?: '
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#321323]/8 dark:border-[#F7E8DC]/8">
-              <div className="flex items-center gap-2">
-                <label className="px-3 py-1.5 rounded-xl bg-[#F7E8DC] dark:bg-[#2C1422] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer">
+              <div className="flex items-center gap-2.5">
+                <label className="px-3.5 py-2 rounded-2xl plush-cushion plush-btn text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
                   <ImageIcon className="w-3.5 h-3.5" /> Add photo
                   <input type="file" accept="image/*" className="hidden" onChange={handleUploadPostMedia} />
                 </label>
-                <select
+                <PlushSelect
+                  className="w-40"
                   value={visibility}
-                  onChange={(e) => setVisibility(e.target.value as any)}
-                  className="rounded-xl px-2.5 py-1.5 text-xs bg-[#FAF5F1] dark:bg-[#160A11] border border-[#321323]/12"
-                >
-                  <option value="public">Public</option>
-                  <option value="followers">Followers</option>
-                  <option value="contacts">Contacts only</option>
-                </select>
+                  onChange={(val) => setVisibility(val)}
+                  options={[
+                    { value: 'public', label: 'Public' },
+                    { value: 'followers', label: 'Followers' },
+                    { value: 'contacts', label: 'Contacts only' },
+                  ]}
+                />
               </div>
               <PlushButton type="submit" size="sm" disabled={!body.trim()}>
                 Publish Post
@@ -158,44 +165,32 @@ export function SocialFeedAndExplore({ initialMode = 'feed' }: { initialMode?: '
 
           {/* Feed Filter Tabs */}
           <div className="flex items-center justify-between gap-3 flex-wrap">
-            <div className="flex items-center gap-1 p-1 rounded-2xl plush-felt-inset">
-              {(
-                [
-                  { id: 'for_you', label: 'For You' },
-                  { id: 'following', label: 'Following' },
-                  { id: 'trending', label: 'Trending' },
-                  { id: 'bookmarks', label: 'Saved' },
-                ] as const
-              ).map((item) => (
-                <button
-                  key={item.id}
-                  onClick={() => setTab(item.id)}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
-                    tab === item.id
-                      ? 'plush-cushion text-[#321323] dark:text-[#F7E8DC]'
-                      : 'text-[#623D4E] dark:text-[#B994A6]'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
+            <PlushSegmentedControl
+              value={tab}
+              onChange={setTab}
+              options={[
+                { id: 'for_you', label: 'For You' },
+                { id: 'following', label: 'Following' },
+                { id: 'trending', label: 'Trending' },
+                { id: 'bookmarks', label: 'Saved' },
+              ]}
+            />
 
             {privacy && (
-              <button
+              <PlushButton
+                size="sm"
+                variant="secondary"
                 onClick={() =>
                   updatePrivacyState({ personalizedRecommendations: !privacy.personalizedRecommendations }).then(() =>
                     loadFeed(tab)
                   )
                 }
-                className="text-xs text-[#A95778] dark:text-[#F18BA7] hover:underline cursor-pointer"
               >
                 {privacy.personalizedRecommendations ? 'Personalization: On' : 'Personalization: Off'}
-              </button>
+              </PlushButton>
             )}
           </div>
 
-          {/* Posts List */}
           {loading ? (
             <div className="space-y-4">
               {[1, 2].map((n) => (
@@ -203,10 +198,10 @@ export function SocialFeedAndExplore({ initialMode = 'feed' }: { initialMode?: '
               ))}
             </div>
           ) : posts.length === 0 ? (
-            <div className="plush-surface rounded-3xl p-8 text-center space-y-2">
+            <PlushCard material="quilted" className="p-8 text-center space-y-2">
               <p className="font-display font-semibold">Nothing in this feed view yet</p>
               <p className="text-xs text-[#684A58] dark:text-[#D4B7C3]">Follow creators or publish the first post above.</p>
-            </div>
+            </PlushCard>
           ) : (
             <div className="space-y-4">
               {posts.map((post) => (
@@ -231,40 +226,39 @@ export function SocialFeedAndExplore({ initialMode = 'feed' }: { initialMode?: '
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <PlushIconButton
+                        size="sm"
+                        variant="velvet"
+                        active={whyPostId === post.id}
                         onClick={() => setWhyPostId(whyPostId === post.id ? null : post.id)}
                         title="Why am I seeing this?"
-                        className="p-2 rounded-xl hover:bg-[#F7E8DC] dark:hover:bg-[#2C1422] text-[#8C6D7B] cursor-pointer"
                       >
                         <HelpCircle className="w-4 h-4" />
-                      </button>
+                      </PlushIconButton>
                       {post.authorId === user?.id ? (
-                        <button
+                        <PlushIconButton
+                          size="sm"
+                          variant="danger"
                           onClick={async () => {
                             await api.deletePost(post.id);
                             loadFeed(tab);
                             showToast('Post deleted');
                           }}
                           title="Delete post"
-                          className="p-2 rounded-xl hover:bg-[#C93B52]/10 text-[#C93B52] cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
-                        </button>
+                        </PlushIconButton>
                       ) : (
-                        <button
-                          onClick={() => setReportPost(post)}
-                          title="Report post"
-                          className="p-2 rounded-xl hover:bg-[#F7E8DC] dark:hover:bg-[#2C1422] text-[#8C6D7B] cursor-pointer"
-                        >
+                        <PlushIconButton size="sm" variant="velvet" onClick={() => setReportPost(post)} title="Report post">
                           <Flag className="w-4 h-4" />
-                        </button>
+                        </PlushIconButton>
                       )}
                     </div>
                   </div>
 
                   {whyPostId === post.id && (
-                    <div className="p-3 rounded-2xl bg-[#F7E8DC]/75 dark:bg-[#2C1422] text-xs space-y-1">
+                    <div className="p-3 rounded-2xl plush-stitch text-xs space-y-1">
                       <p className="font-semibold">Transparent Ranking Explanation</p>
                       <p className="text-[#684A58] dark:text-[#D4B7C3]">
                         Reason: {post.rankingReason} · Score: <span className="font-mono-tabular">{post.rankingScore}</span>
@@ -289,8 +283,10 @@ export function SocialFeedAndExplore({ initialMode = 'feed' }: { initialMode?: '
                   )}
 
                   <div className="flex items-center justify-between pt-2 border-t border-[#321323]/8 dark:border-[#F7E8DC]/8 text-xs">
-                    <div className="flex items-center gap-4">
-                      <button
+                    <div className="flex items-center gap-2">
+                      <PlushButton
+                        size="sm"
+                        variant={post.userReaction ? 'primary' : 'secondary'}
                         onClick={async () => {
                           const res = await api.reactPost(post.id, '💜');
                           setPosts((prev) =>
@@ -299,41 +295,32 @@ export function SocialFeedAndExplore({ initialMode = 'feed' }: { initialMode?: '
                             )
                           );
                         }}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl cursor-pointer ${
-                          post.userReaction ? 'bg-[#C94E83]/15 text-[#C94E83] font-semibold' : 'hover:bg-[#F7E8DC] dark:hover:bg-[#2C1422]'
-                        }`}
                       >
-                        <Sparkles className="w-3.5 h-3.5" />
+                        <PlushEmojiGlyph token="💜" size={16} />
                         <span className="font-mono-tabular">{post.reactionsCount}</span>
-                      </button>
+                      </PlushButton>
 
-                      <button
-                        onClick={() => handleToggleComments(post.id)}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl hover:bg-[#F7E8DC] dark:hover:bg-[#2C1422] cursor-pointer"
-                      >
+                      <PlushButton size="sm" variant="secondary" onClick={() => handleToggleComments(post.id)}>
                         <MessageSquare className="w-3.5 h-3.5" />
                         <span className="font-mono-tabular">{post.commentsCount}</span>
-                      </button>
+                      </PlushButton>
 
-                      <button
-                        onClick={() => setSharePost(post)}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl hover:bg-[#F7E8DC] dark:hover:bg-[#2C1422] cursor-pointer"
-                      >
+                      <PlushButton size="sm" variant="ghost" onClick={() => setSharePost(post)}>
                         <Share2 className="w-3.5 h-3.5" /> Share
-                      </button>
+                      </PlushButton>
                     </div>
 
-                    <button
+                    <PlushIconButton
+                      size="sm"
+                      variant="velvet"
+                      active={post.isBookmarked}
                       onClick={async () => {
                         const res = await api.bookmarkPost(post.id);
                         setPosts((prev) => prev.map((p) => (p.id === post.id ? { ...p, isBookmarked: res.isBookmarked } : p)));
                       }}
-                      className={`p-2 rounded-xl cursor-pointer ${
-                        post.isBookmarked ? 'text-[#C94E83]' : 'text-[#8C6D7B] hover:bg-[#F7E8DC] dark:hover:bg-[#2C1422]'
-                      }`}
                     >
                       <Bookmark className={`w-4 h-4 ${post.isBookmarked ? 'fill-current' : ''}`} />
-                    </button>
+                    </PlushIconButton>
                   </div>
 
                   {openCommentsPostId === post.id && (
@@ -368,9 +355,8 @@ export function SocialFeedAndExplore({ initialMode = 'feed' }: { initialMode?: '
           )}
         </div>
 
-        {/* Right Discovery Rail */}
         <aside className="lg:col-span-4 space-y-5">
-          <div className="plush-surface rounded-3xl p-5 space-y-4">
+          <PlushCard material="velvet" className="p-5 space-y-4">
             <h3 className="font-display font-bold text-base">Rising Creators</h3>
             <div className="space-y-3">
               {risingCreators.map((creator) => (
@@ -398,14 +384,14 @@ export function SocialFeedAndExplore({ initialMode = 'feed' }: { initialMode?: '
                 </div>
               ))}
             </div>
-          </div>
+          </PlushCard>
 
-          <div className="plush-panel rounded-3xl p-5 space-y-2">
+          <PlushCard material="embroidery" className="p-5 space-y-2 text-[#FFF3EA]">
             <h3 className="font-display font-bold text-sm">How PURLA Ranks Discovery</h3>
-            <p className="text-xs text-[#684A58] dark:text-[#D4B7C3] leading-relaxed">
+            <p className="text-xs opacity-90 leading-relaxed">
               Posts are ordered by conversation depth, recency, and your chosen interests. PURLA never sells hidden organic ranking boosts.
             </p>
-          </div>
+          </PlushCard>
         </aside>
       </div>
 

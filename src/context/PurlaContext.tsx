@@ -28,10 +28,12 @@ export interface ActiveCallState {
   peerAvatar: string | null;
   callType: 'voice' | 'video';
   direction: 'outgoing' | 'incoming';
-  status: 'ringing' | 'connecting' | 'active';
+  status: 'ringing' | 'connecting' | 'active' | 'reconnecting' | 'missed';
   startedAtMs: number | null;
   muted: boolean;
+  speakerMuted: boolean;
   cameraOff: boolean;
+  facingMode: 'user' | 'environment';
   incomingOffer?: RTCSessionDescriptionInit;
 }
 
@@ -96,7 +98,11 @@ interface PurlaContextValue {
   rejectIncomingCall: () => void;
   endCall: () => Promise<void>;
   toggleCallMute: () => void;
+  toggleCallSpeaker: () => void;
   toggleCallCamera: () => void;
+  flipCallCamera: () => Promise<void>;
+  openCallPeerChat: () => Promise<void>;
+  dismissMissedCall: () => void;
   markAllNotificationsRead: () => Promise<void>;
 }
 
@@ -253,6 +259,16 @@ export function PurlaProvider({ children }: { children: React.ReactNode }) {
     pc.onconnectionstatechange = () => {
       if (pc.connectionState === 'connected') {
         setActiveCall((cur) => (cur ? { ...cur, status: 'active', startedAtMs: cur.startedAtMs || Date.now() } : null));
+      } else if (pc.connectionState === 'disconnected') {
+        setActiveCall((cur) => (cur && cur.status === 'active' ? { ...cur, status: 'reconnecting' } : cur));
+      }
+    };
+
+    pc.oniceconnectionstatechange = () => {
+      if (pc.iceConnectionState === 'disconnected') {
+        setActiveCall((cur) => (cur && cur.status === 'active' ? { ...cur, status: 'reconnecting' } : cur));
+      } else if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+        setActiveCall((cur) => (cur && cur.status === 'reconnecting' ? { ...cur, status: 'active' } : cur));
       }
     };
 
@@ -364,7 +380,9 @@ export function PurlaProvider({ children }: { children: React.ReactNode }) {
               status: 'ringing',
               startedAtMs: null,
               muted: false,
-              cameraOff: false,
+              speakerMuted: false,
+              cameraOff: payload.callType !== 'video',
+              facingMode: 'user',
               incomingOffer: payload.sdp,
             });
           } else if (event === 'call:answer' && pcRef.current) {
@@ -373,8 +391,22 @@ export function PurlaProvider({ children }: { children: React.ReactNode }) {
           } else if (event === 'call:ice' && pcRef.current && payload.candidate) {
             await pcRef.current.addIceCandidate(new RTCIceCandidate(payload.candidate)).catch(() => {});
           } else if (event === 'call:hangup' || event === 'call:reject') {
-            showToast(event === 'call:reject' ? 'Call declined' : 'Call ended');
-            cleanupCallResources();
+            const curCall = activeCallRef.current;
+            if (curCall && curCall.status === 'ringing') {
+              if (pcRef.current) {
+                pcRef.current.close();
+                pcRef.current = null;
+              }
+              if (localStreamRef.current) {
+                localStreamRef.current.getTracks().forEach((tr) => tr.stop());
+                setLocalStream(null);
+              }
+              setRemoteStream(null);
+              setActiveCall({ ...curCall, status: 'missed' });
+            } else {
+              showToast(event === 'call:reject' ? 'Call declined' : 'Call ended');
+              cleanupCallResources();
+            }
             api.listCalls().then((r) => setCalls(r.calls)).catch(() => {});
           }
         } catch {
@@ -571,7 +603,9 @@ export function PurlaProvider({ children }: { children: React.ReactNode }) {
           status: 'ringing',
           startedAtMs: null,
           muted: false,
+          speakerMuted: false,
           cameraOff: callType === 'voice',
+          facingMode: 'user',
         };
         setActiveCall(callState);
 
@@ -606,6 +640,7 @@ export function PurlaProvider({ children }: { children: React.ReactNode }) {
     const call = activeCallRef.current;
     if (!call || !call.incomingOffer) return;
     try {
+      setActiveCall((cur) => (cur ? { ...cur, status: 'connecting' } : null));
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: true,
         video: call.callType === 'video',
@@ -671,6 +706,10 @@ export function PurlaProvider({ children }: { children: React.ReactNode }) {
     setActiveCall((cur) => (cur ? { ...cur, muted: nextMuted } : null));
   }, []);
 
+  const toggleCallSpeaker = useCallback(() => {
+    setActiveCall((cur) => (cur ? { ...cur, speakerMuted: !cur.speakerMuted } : null));
+  }, []);
+
   const toggleCallCamera = useCallback(() => {
     if (!localStreamRef.current) return;
     const nextOff = !activeCallRef.current?.cameraOff;
@@ -678,6 +717,54 @@ export function PurlaProvider({ children }: { children: React.ReactNode }) {
       t.enabled = !nextOff;
     });
     setActiveCall((cur) => (cur ? { ...cur, cameraOff: nextOff } : null));
+  }, []);
+
+  const flipCallCamera = useCallback(async () => {
+    const cur = activeCallRef.current;
+    if (!cur || !localStreamRef.current) return;
+    const nextFacing: 'user' | 'environment' = cur.facingMode === 'user' ? 'environment' : 'user';
+    try {
+      const fresh = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: nextFacing },
+      });
+      const newTrack = fresh.getVideoTracks()[0];
+      if (!newTrack) return;
+      const oldTracks = localStreamRef.current.getVideoTracks();
+      oldTracks.forEach((tr) => {
+        localStreamRef.current?.removeTrack(tr);
+        tr.stop();
+      });
+      localStreamRef.current.addTrack(newTrack);
+      const sender = pcRef.current?.getSenders().find((s) => s.track?.kind === 'video');
+      if (sender) {
+        await sender.replaceTrack(newTrack).catch(() => {});
+      }
+      setActiveCall((c) => (c ? { ...c, facingMode: nextFacing, cameraOff: false } : null));
+    } catch {
+      showToast('Secondary camera unavailable on this device');
+    }
+  }, [showToast]);
+
+  const openCallPeerChat = useCallback(async () => {
+    const cur = activeCallRef.current;
+    if (!cur) return;
+    try {
+      const res = await api.createDirectConversation(cur.peerId);
+      await refreshCoreData();
+      setSelectedConversationId(res.conversation.id);
+      setActiveNav('chats');
+      if (cur.status === 'ringing' && cur.direction === 'incoming') {
+        rejectIncomingCall();
+      } else if (cur.status === 'missed') {
+        setActiveCall(null);
+      }
+    } catch {
+      showToast('Unable to open chat');
+    }
+  }, [api, refreshCoreData, rejectIncomingCall, showToast]);
+
+  const dismissMissedCall = useCallback(() => {
+    setActiveCall(null);
   }, []);
 
   const markAllNotificationsRead = useCallback(async () => {
@@ -730,7 +817,11 @@ export function PurlaProvider({ children }: { children: React.ReactNode }) {
     rejectIncomingCall,
     endCall,
     toggleCallMute,
+    toggleCallSpeaker,
     toggleCallCamera,
+    flipCallCamera,
+    openCallPeerChat,
+    dismissMissedCall,
     markAllNotificationsRead,
   };
 

@@ -1,5 +1,6 @@
 export { TRANSLATIONS, t } from './i18n.ts';
 export { computeTransparentPostRank, type RankingInput, type RankingOutput } from './ranking.ts';
+export * from './plushCatalog.ts';
 
 export function sanitizeExternalUrl(url: string | null | undefined): string | null {
   if (!url) return null;

@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Bell, CheckCheck, Search, Trash2, X } from 'lucide-react';
+import { Bell, CheckCheck, Trash2, X } from 'lucide-react';
 import { formatRelativeTime } from '../../packages/shared-utils';
 import { usePurla } from '../context/PurlaContext';
-import { AvatarView, PlushButton } from './PlushPrimitives';
+import { AvatarView, PlushButton, PlushIconButton, PlushLoader, PlushSearchField } from './PlushPrimitives';
 
 export function GlobalSearchModal({ onClose }: { onClose: () => void }) {
   const { api, setActiveNav, setSelectedConversationId, refreshCoreData } = usePurla();
@@ -28,20 +28,18 @@ export function GlobalSearchModal({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-start justify-center p-4 pt-16" role="dialog" aria-modal="true">
-      <div className="plush-surface rounded-3xl max-w-2xl w-full overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-[#14050D]/65 backdrop-blur-md flex items-start justify-center p-4 pt-16" role="dialog" aria-modal="true">
+      <div className="plush-animate-pop plush-panel rounded-3xl max-w-2xl w-full overflow-hidden">
         <div className="p-4 border-b border-[#321323]/12 dark:border-[#F7E8DC]/10 plush-velvet-shell plush-nap flex items-center gap-3">
-          <Search className="w-5 h-5 text-[#DF6698]" />
-          <input
-            autoFocus
+          <PlushSearchField
+            className="flex-1"
             value={query}
-            onChange={(e) => runSearch(e.target.value)}
+            onChange={runSearch}
             placeholder="Search people, authorized messages, posts, communities, channels..."
-            className="flex-1 rounded-full px-3.5 py-2 plush-felt-inset text-sm outline-none"
           />
-          <button onClick={onClose} className="p-2 rounded-full plush-cushion cursor-pointer">
+          <PlushIconButton size="sm" variant="velvet" onClick={onClose} aria-label="Close search">
             <X className="w-4 h-4" />
-          </button>
+          </PlushIconButton>
         </div>
 
         <div className="p-5 max-h-[68vh] overflow-y-auto space-y-5">
@@ -49,25 +47,21 @@ export function GlobalSearchModal({ onClose }: { onClose: () => void }) {
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs text-[#8C6D7B]">
                 <span>Recent searches</span>
-                <button onClick={() => setRecent([])} className="inline-flex items-center gap-1 hover:text-[#C93B52] cursor-pointer">
+                <button onClick={() => setRecent([])} className="inline-flex items-center gap-1 hover:text-[#E54D67] cursor-pointer">
                   <Trash2 className="w-3 h-3" /> Clear history
                 </button>
               </div>
               <div className="flex flex-wrap gap-2">
                 {recent.map((r) => (
-                  <button
-                    key={r}
-                    onClick={() => runSearch(r)}
-                    className="px-3 py-1.5 rounded-xl bg-[#F7E8DC] dark:bg-[#2C1422] text-xs font-medium cursor-pointer"
-                  >
+                  <PlushButton key={r} size="sm" variant="secondary" onClick={() => runSearch(r)}>
                     {r}
-                  </button>
+                  </PlushButton>
                 ))}
               </div>
             </div>
           )}
 
-          {loading && <p className="text-xs text-[#8C6D7B]">Searching...</p>}
+          {loading && <PlushLoader label="Searching PURLA..." />}
 
           {results && (
             <div className="space-y-5">
@@ -84,12 +78,12 @@ export function GlobalSearchModal({ onClose }: { onClose: () => void }) {
                         setActiveNav('chats');
                         onClose();
                       }}
-                      className="w-full p-2.5 rounded-2xl hover:bg-[#FAF5F1] dark:hover:bg-[#2C1422] flex items-center gap-3 text-left cursor-pointer"
+                      className="w-full p-2.5 rounded-2xl plush-cushion plush-btn flex items-center gap-3 text-left cursor-pointer"
                     >
                       <AvatarView src={u.avatarUrl} name={u.displayName} size="sm" />
                       <div>
                         <p className="text-sm font-semibold">{u.displayName}</p>
-                        <p className="text-xs text-[#8C6D7B]">@{u.username}</p>
+                        <p className="text-xs opacity-75">@{u.username}</p>
                       </div>
                     </button>
                   ))}
@@ -107,7 +101,7 @@ export function GlobalSearchModal({ onClose }: { onClose: () => void }) {
                         setActiveNav('chats');
                         onClose();
                       }}
-                      className="w-full p-2.5 rounded-2xl bg-[#FAF5F1] dark:bg-[#160A11] text-left text-xs space-y-0.5 cursor-pointer"
+                      className="w-full p-3 rounded-2xl plush-stitch text-left text-xs space-y-0.5 cursor-pointer"
                     >
                       <p className="font-semibold">{m.senderName}</p>
                       <p className="text-[#684A58] dark:text-[#D4B7C3]">{m.body}</p>
@@ -126,10 +120,10 @@ export function GlobalSearchModal({ onClose }: { onClose: () => void }) {
                         setActiveNav('communities');
                         onClose();
                       }}
-                      className="w-full p-2.5 rounded-2xl hover:bg-[#FAF5F1] dark:hover:bg-[#2C1422] text-left text-xs cursor-pointer"
+                      className="w-full p-3 rounded-2xl plush-cushion plush-btn text-left text-xs cursor-pointer"
                     >
                       <p className="font-semibold text-sm">{c.name}</p>
-                      <p className="text-[#684A58] dark:text-[#D4B7C3]">{c.description}</p>
+                      <p className="opacity-80">{c.description}</p>
                     </button>
                   ))}
                 </div>
@@ -145,10 +139,10 @@ export function GlobalSearchModal({ onClose }: { onClose: () => void }) {
                         setActiveNav('channels');
                         onClose();
                       }}
-                      className="w-full p-2.5 rounded-2xl hover:bg-[#FAF5F1] dark:hover:bg-[#2C1422] text-left text-xs cursor-pointer"
+                      className="w-full p-3 rounded-2xl plush-cushion plush-btn text-left text-xs cursor-pointer"
                     >
                       <p className="font-semibold text-sm">{ch.name}</p>
-                      <p className="text-[#684A58] dark:text-[#D4B7C3]">{ch.description}</p>
+                      <p className="opacity-80">{ch.description}</p>
                     </button>
                   ))}
                 </div>
@@ -164,7 +158,7 @@ export function GlobalSearchModal({ onClose }: { onClose: () => void }) {
                         setActiveNav('feed');
                         onClose();
                       }}
-                      className="w-full p-2.5 rounded-2xl bg-[#FAF5F1] dark:bg-[#160A11] text-left text-xs cursor-pointer"
+                      className="w-full p-3 rounded-2xl plush-stitch text-left text-xs cursor-pointer"
                     >
                       <p className="font-semibold">{p.authorName}</p>
                       <p className="text-[#684A58] dark:text-[#D4B7C3] line-clamp-2">{p.body}</p>
@@ -192,20 +186,20 @@ export function NotificationsDrawer({ onClose }: { onClose: () => void }) {
   const { notifications, markAllNotificationsRead, setActiveNav } = usePurla();
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex justify-end" role="dialog" aria-modal="true">
-      <div className="w-full max-w-md plush-velvet-shell plush-nap h-full shadow-2xl border-l border-[#321323]/12 dark:border-[#F7E8DC]/12 flex flex-col">
+    <div className="fixed inset-0 z-50 bg-[#14050D]/55 backdrop-blur-sm flex justify-end" role="dialog" aria-modal="true">
+      <div className="plush-animate-pop w-full max-w-md plush-velvet-shell plush-nap h-full shadow-2xl border-l border-[#321323]/12 dark:border-[#F7E8DC]/12 flex flex-col">
         <div className="p-5 border-b border-[#321323]/12 dark:border-[#F7E8DC]/10 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Bell className="w-5 h-5 text-[#DF6698]" />
             <h3 className="font-display font-bold text-lg">Notifications</h3>
           </div>
           <div className="flex items-center gap-2">
-            <PlushButton size="sm" variant="secondary" onClick={markAllNotificationsRead}>
+            <PlushButton size="sm" variant="champagne" onClick={markAllNotificationsRead}>
               <CheckCheck className="w-3.5 h-3.5" /> Read all
             </PlushButton>
-            <button onClick={onClose} className="p-2 rounded-full plush-cushion cursor-pointer">
+            <PlushIconButton size="sm" variant="velvet" onClick={onClose} aria-label="Close notifications">
               <X className="w-4 h-4" />
-            </button>
+            </PlushIconButton>
           </div>
         </div>
 
@@ -217,13 +211,20 @@ export function NotificationsDrawer({ onClose }: { onClose: () => void }) {
               <button
                 key={n.id}
                 onClick={() => {
-                  if (n.linkView === 'chats' || n.linkView === 'feed' || n.linkView === 'communities' || n.linkView === 'calls' || n.linkView === 'contacts' || n.linkView === 'settings') {
+                  if (
+                    n.linkView === 'chats' ||
+                    n.linkView === 'feed' ||
+                    n.linkView === 'communities' ||
+                    n.linkView === 'calls' ||
+                    n.linkView === 'contacts' ||
+                    n.linkView === 'settings'
+                  ) {
                     setActiveNav(n.linkView);
                   }
                   onClose();
                 }}
                 className={`w-full text-left p-4 rounded-2xl plush-cushion plush-btn space-y-1 cursor-pointer ${
-                  !n.isRead ? 'ring-1 ring-[#DF6698]/60' : 'opacity-90'
+                  !n.isRead ? 'ring-2 ring-[#DF6698]/65' : 'opacity-90'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">

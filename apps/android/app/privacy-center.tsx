@@ -1,19 +1,44 @@
-import React from 'react';
-import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
-import { PURLA_COLORS } from '../../../packages/design-tokens';
+import React, { useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import type { PrivacySettings, VisibilityAudience } from '../../../../packages/shared-types';
 import { PlushCushionCard, PlushTextureOverlay } from '../src/components/AndroidPlush';
+import { PlushSelect, PlushToggle } from '../src/components/PlushKit';
 import { useAndroidPurla } from '../src/context/AndroidPurlaContext';
+
+const AUDIENCE_OPTIONS: Array<{ value: VisibilityAudience; label: string }> = [
+  { value: 'everyone', label: 'Everyone' },
+  { value: 'contacts', label: 'Contacts' },
+  { value: 'followers', label: 'Followers' },
+  { value: 'nobody', label: 'Nobody' },
+];
+
+const MESSAGE_OPTIONS: Array<{ value: PrivacySettings['whoCanMessage']; label: string }> = [
+  { value: 'everyone', label: 'Everyone' },
+  { value: 'contacts', label: 'Contacts' },
+  { value: 'followers', label: 'Followers' },
+];
+
+const CALL_OPTIONS: Array<{ value: PrivacySettings['whoCanCall']; label: string }> = [
+  { value: 'everyone', label: 'Everyone' },
+  { value: 'contacts', label: 'Contacts' },
+  { value: 'nobody', label: 'Nobody' },
+];
 
 export default function AndroidPrivacyCenterScreen() {
   const { api, privacy, theme, plushTexture } = useAndroidPurla();
-  const [readReceipts, setReadReceipts] = React.useState(privacy?.readReceipts ?? true);
-  const [typingIndicators, setTypingIndicators] = React.useState(privacy?.typingIndicators ?? true);
-  const [privatePreviews, setPrivatePreviews] = React.useState(privacy?.privateNotificationPreviews ?? false);
+  const [state, setState] = useState<Partial<PrivacySettings>>({
+    readReceipts: privacy?.readReceipts ?? true,
+    typingIndicators: privacy?.typingIndicators ?? true,
+    privateNotificationPreviews: privacy?.privateNotificationPreviews ?? false,
+    searchableByUsername: privacy?.searchableByUsername ?? true,
+    profileVisibility: privacy?.profileVisibility ?? 'everyone',
+    lastSeenVisibility: privacy?.lastSeenVisibility ?? 'contacts',
+    whoCanMessage: privacy?.whoCanMessage ?? 'everyone',
+    whoCanCall: privacy?.whoCanCall ?? 'contacts',
+  });
 
-  const toggle = async (key: 'readReceipts' | 'typingIndicators' | 'privateNotificationPreviews', val: boolean) => {
-    if (key === 'readReceipts') setReadReceipts(val);
-    if (key === 'typingIndicators') setTypingIndicators(val);
-    if (key === 'privateNotificationPreviews') setPrivatePreviews(val);
+  const patch = async <K extends keyof PrivacySettings>(key: K, val: PrivacySettings[K]) => {
+    setState((prev) => ({ ...prev, [key]: val }));
     await api.updatePrivacy({ [key]: val }).catch(() => {});
   };
 
@@ -22,33 +47,76 @@ export default function AndroidPrivacyCenterScreen() {
       <PlushTextureOverlay enabled={plushTexture} theme={theme} />
 
       <ScrollView contentContainerStyle={styles.content}>
-        <PlushCushionCard theme={theme} plushTexture={plushTexture} tone="surfacePlush" style={styles.row}>
-          <Text style={[styles.label, { color: theme.textPrimary }]}>Read Receipts</Text>
-          <Switch
-            value={readReceipts}
-            onValueChange={(v) => toggle('readReceipts', v)}
-            trackColor={{ false: theme.surfaceMuted, true: PURLA_COLORS.raspberryVelvet }}
-            thumbColor="#F7E8DC"
+        <PlushCushionCard theme={theme} plushTexture={plushTexture} tone="quilted" style={styles.card}>
+          <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>Messaging & Presence</Text>
+
+          <PlushToggle
+            label="Read Receipts"
+            description="Show checkmarks when messages are read"
+            value={Boolean(state.readReceipts)}
+            onValueChange={(v) => patch('readReceipts', v)}
+            theme={theme}
+            plushTexture={plushTexture}
+          />
+          <PlushToggle
+            label="Typing Indicators"
+            description="Show when you are composing a reply"
+            value={Boolean(state.typingIndicators)}
+            onValueChange={(v) => patch('typingIndicators', v)}
+            theme={theme}
+            plushTexture={plushTexture}
+          />
+          <PlushToggle
+            label="Hide Notification Previews"
+            description="Mask message text on lock screen alerts"
+            value={Boolean(state.privateNotificationPreviews)}
+            onValueChange={(v) => patch('privateNotificationPreviews', v)}
+            theme={theme}
+            plushTexture={plushTexture}
+          />
+          <PlushToggle
+            label="Discoverable by @username"
+            value={Boolean(state.searchableByUsername)}
+            onValueChange={(v) => patch('searchableByUsername', v)}
+            theme={theme}
+            plushTexture={plushTexture}
           />
         </PlushCushionCard>
 
-        <PlushCushionCard theme={theme} plushTexture={plushTexture} tone="surfacePlush" style={styles.row}>
-          <Text style={[styles.label, { color: theme.textPrimary }]}>Typing Indicators</Text>
-          <Switch
-            value={typingIndicators}
-            onValueChange={(v) => toggle('typingIndicators', v)}
-            trackColor={{ false: theme.surfaceMuted, true: PURLA_COLORS.raspberryVelvet }}
-            thumbColor="#F7E8DC"
-          />
-        </PlushCushionCard>
+        <PlushCushionCard theme={theme} plushTexture={plushTexture} tone="surfacePlush" style={styles.card}>
+          <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>Audience Controls</Text>
 
-        <PlushCushionCard theme={theme} plushTexture={plushTexture} tone="surfacePlush" style={styles.row}>
-          <Text style={[styles.label, { color: theme.textPrimary }]}>Hide Notification Previews</Text>
-          <Switch
-            value={privatePreviews}
-            onValueChange={(v) => toggle('privateNotificationPreviews', v)}
-            trackColor={{ false: theme.surfaceMuted, true: PURLA_COLORS.raspberryVelvet }}
-            thumbColor="#F7E8DC"
+          <PlushSelect
+            label="Profile Visibility"
+            value={state.profileVisibility || 'everyone'}
+            options={AUDIENCE_OPTIONS}
+            onChange={(v) => patch('profileVisibility', v)}
+            theme={theme}
+            plushTexture={plushTexture}
+          />
+          <PlushSelect
+            label="Last Seen Visibility"
+            value={state.lastSeenVisibility || 'contacts'}
+            options={AUDIENCE_OPTIONS}
+            onChange={(v) => patch('lastSeenVisibility', v)}
+            theme={theme}
+            plushTexture={plushTexture}
+          />
+          <PlushSelect
+            label="Who Can Message Me"
+            value={state.whoCanMessage || 'everyone'}
+            options={MESSAGE_OPTIONS}
+            onChange={(v) => patch('whoCanMessage', v)}
+            theme={theme}
+            plushTexture={plushTexture}
+          />
+          <PlushSelect
+            label="Who Can Call Me"
+            value={state.whoCanCall || 'contacts'}
+            options={CALL_OPTIONS}
+            onChange={(v) => patch('whoCanCall', v)}
+            theme={theme}
+            plushTexture={plushTexture}
           />
         </PlushCushionCard>
       </ScrollView>
@@ -58,7 +126,7 @@ export default function AndroidPrivacyCenterScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: 16, gap: 12 },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, borderRadius: 20 },
-  label: { fontSize: 15, fontWeight: '600' },
+  content: { padding: 16, gap: 14 },
+  card: { padding: 18, borderRadius: 24, gap: 14 },
+  sectionTitle: { fontSize: 16, fontWeight: '800' },
 });

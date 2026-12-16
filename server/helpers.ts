@@ -77,6 +77,7 @@ export function getAccountPreferences(userId: string): AccountPreferences {
     quietHoursStart: String(row.quiet_hours_start),
     quietHoursEnd: String(row.quiet_hours_end),
     notificationSound: Boolean(row.notification_sound),
+    notificationTone: row.notification_tone ? String(row.notification_tone) : 'purla_velvet_chime',
     notificationVibration: Boolean(row.notification_vibration),
     notifyMessages: Boolean(row.notify_messages),
     notifyCalls: Boolean(row.notify_calls),

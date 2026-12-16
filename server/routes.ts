@@ -431,7 +431,7 @@ export function createApiRouter(rt: RealtimeHooks) {
         enter_to_send = ?, auto_download_wifi = ?, auto_download_cellular = ?,
         biometric_unlock = ?, two_factor_enabled = ?, login_alerts = ?,
         quiet_hours_enabled = ?, quiet_hours_start = ?, quiet_hours_end = ?,
-        notification_sound = ?, notification_vibration = ?,
+        notification_sound = ?, notification_tone = ?, notification_vibration = ?,
         notify_messages = ?, notify_calls = ?, notify_social = ?, notify_security = ?
       WHERE user_id = ?
     `).run(
@@ -451,6 +451,7 @@ export function createApiRouter(rt: RealtimeHooks) {
       next.quietHoursStart,
       next.quietHoursEnd,
       next.notificationSound ? 1 : 0,
+      next.notificationTone || 'purla_velvet_chime',
       next.notificationVibration ? 1 : 0,
       next.notifyMessages ? 1 : 0,
       next.notifyCalls ? 1 : 0,

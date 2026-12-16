@@ -2,6 +2,16 @@ import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { Check, Copy, Flag, ShieldCheck, X } from 'lucide-react';
 import { usePurla } from '../context/PurlaContext';
+import {
+  PlushButton,
+  PlushDialog,
+  PlushIconButton,
+  PlushSelect,
+  PlushTextArea,
+} from './plush/PlushControls';
+
+export * from './plush/PlushControls';
+export * from './plush/PlushEmojiSystem';
 
 export function PurlaWordmark({ compact = false }: { compact?: boolean }) {
   return (
@@ -9,11 +19,11 @@ export function PurlaWordmark({ compact = false }: { compact?: boolean }) {
       <img
         src="/assets/aistudio/file_000000009da481faa2d2e6abdd2283b8_fec1df50.png"
         alt="PURLA icon"
-        className="w-9 h-9 rounded-xl object-cover shadow-[0_4px_10px_rgba(50,19,35,0.35)]"
+        className="w-9 h-9 rounded-xl object-cover shadow-[0_4px_10px_rgba(50,19,35,0.35)] ring-1 ring-white/25"
       />
       {!compact && (
         <span
-          style={{ textShadow: '0 2px 4px rgba(50,19,35,0.22)' }}
+          style={{ textShadow: '0 2px 6px rgba(50,19,35,0.28)' }}
           className="font-display font-extrabold tracking-tight text-xl text-[#321323] dark:text-[#F7E8DC]"
         >
           PURLA
@@ -29,24 +39,26 @@ export function AvatarView({
   size = 'md',
   isOnline = false,
   verified = false,
+  embroidered = false,
 }: {
   src?: string | null;
   name: string;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   isOnline?: boolean;
   verified?: boolean;
+  embroidered?: boolean;
 }) {
   const [imgErr, setImgErr] = useState(false);
   const dims =
     size === 'xs'
       ? 'w-7 h-7 text-xs'
       : size === 'sm'
-      ? 'w-9 h-9 text-xs'
-      : size === 'lg'
-      ? 'w-14 h-14 text-lg'
-      : size === 'xl'
-      ? 'w-20 h-20 text-2xl'
-      : 'w-11 h-11 text-sm';
+        ? 'w-9 h-9 text-xs'
+        : size === 'lg'
+          ? 'w-14 h-14 text-lg'
+          : size === 'xl'
+            ? 'w-24 h-24 text-3xl'
+            : 'w-11 h-11 text-sm';
 
   const initials = name
     .split(/\s+/)
@@ -56,7 +68,11 @@ export function AvatarView({
 
   return (
     <div className="relative inline-flex shrink-0">
-      <div className="plush-avatar-ring rounded-full">
+      <div
+        className={`rounded-full ${
+          embroidered ? 'plush-mat-embroidery p-[3.5px]' : 'plush-avatar-ring'
+        }`}
+      >
         <div
           className={`${dims} rounded-full overflow-hidden bg-[#F7E8DC] dark:bg-[#2C1422] flex items-center justify-center font-display font-bold text-[#321323] dark:text-[#F7E8DC]`}
         >
@@ -82,41 +98,12 @@ export function AvatarView({
       {verified && (
         <span
           title="Verified PURLA profile"
-          className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full plush-medallion flex items-center justify-center ring-2 ring-[#F7E8DC] dark:ring-[#321323]"
+          className="absolute -top-0.5 -right-0.5 w-4.5 h-4.5 rounded-full plush-medallion flex items-center justify-center ring-2 ring-[#F7E8DC] dark:ring-[#321323]"
         >
           <ShieldCheck className="w-2.5 h-2.5" />
         </span>
       )}
     </div>
-  );
-}
-
-export function PlushButton({
-  variant = 'primary',
-  size = 'md',
-  className = '',
-  children,
-  ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
-  size?: 'sm' | 'md' | 'lg';
-}) {
-  const base =
-    'plush-btn inline-flex items-center justify-center gap-2 font-semibold rounded-2xl whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C94E83] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer';
-  const padding = size === 'sm' ? 'px-3.5 py-1.5 text-xs min-h-[36px]' : size === 'lg' ? 'px-6 py-3 text-sm min-h-[46px]' : 'px-4 py-2 text-sm min-h-[40px]';
-  const style =
-    variant === 'primary'
-      ? 'plush-medallion'
-      : variant === 'secondary'
-      ? 'plush-cushion text-[#321323] dark:text-[#F7E8DC]'
-      : variant === 'danger'
-      ? 'bg-gradient-to-b from-[#D94B63] to-[#B02F44] text-white shadow-[0_4px_12px_rgba(176,47,68,0.4),inset_0_1px_1px_rgba(255,255,255,0.3)]'
-      : 'bg-transparent hover:bg-[#321323]/8 dark:hover:bg-[#F7E8DC]/10 text-[#623D4E] dark:text-[#E3C7D3]';
-
-  return (
-    <button className={`${base} ${padding} ${style} ${className}`} {...props}>
-      {children}
-    </button>
   );
 }
 
@@ -163,54 +150,37 @@ export function QrShareModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true">
-      <div className="plush-surface rounded-3xl max-w-sm w-full p-6 space-y-5">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h3 className="font-display font-bold text-lg text-[#321323] dark:text-[#F7E8DC]">{title}</h3>
-            <p className="text-xs text-[#684A58] dark:text-[#D4B7C3] mt-0.5">{subtitle}</p>
-          </div>
-          <button
-            onClick={onClose}
-            aria-label="Close share dialog"
-            className="p-2 rounded-xl hover:bg-[#321323]/6 dark:hover:bg-[#F7E8DC]/10 text-[#684A58] dark:text-[#D4B7C3]"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="flex justify-center p-4 rounded-2xl bg-[#F7E8DC] border border-[#321323]/10">
-          {qrDataUrl ? (
-            <img src={qrDataUrl} alt={`QR code for ${title}`} className="w-48 h-48 rounded-xl" />
-          ) : (
-            <div className="w-48 h-48 flex items-center justify-center text-xs text-[#684A58]">Generating QR...</div>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2 p-2.5 rounded-xl plush-felt-inset">
-          <input
-            type="text"
-            readOnly
-            value={shareUrl}
-            className="flex-1 bg-transparent text-xs font-mono-tabular text-[#321323] dark:text-[#F7E8DC] outline-none truncate"
-          />
-          <button
-            onClick={handleCopy}
-            className="px-3 py-1.5 rounded-xl plush-medallion plush-btn text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
-          >
-            {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-            {copied ? 'Copied' : 'Copy'}
-          </button>
-        </div>
-
-        <div className="flex justify-end gap-2">
-          <PlushButton variant="secondary" onClick={onClose}>
-            Done
-          </PlushButton>
-          <PlushButton onClick={handleWebShare}>Share Link</PlushButton>
-        </div>
+    <PlushDialog open onClose={onClose} title={title} subtitle={subtitle} material="velvet">
+      <div className="flex justify-center p-4 rounded-2xl bg-[#F7E8DC] border border-[#321323]/12 shadow-inner">
+        {qrDataUrl ? (
+          <img src={qrDataUrl} alt={`QR code for ${title}`} className="w-48 h-48 rounded-xl" />
+        ) : (
+          <div className="w-48 h-48 flex items-center justify-center text-xs text-[#684A58]">Generating QR...</div>
+        )}
       </div>
-    </div>
+
+      <div className="flex items-center gap-2 p-2.5 rounded-2xl plush-felt-inset">
+        <input
+          type="text"
+          readOnly
+          value={shareUrl}
+          className="flex-1 bg-transparent text-xs font-mono-tabular text-[#321323] dark:text-[#F7E8DC] outline-none truncate"
+        />
+        <PlushButton type="button" size="sm" variant="primary" onClick={handleCopy}>
+          {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+          {copied ? 'Copied' : 'Copy'}
+        </PlushButton>
+      </div>
+
+      <div className="flex justify-end gap-2">
+        <PlushButton type="button" variant="secondary" onClick={onClose}>
+          Done
+        </PlushButton>
+        <PlushButton type="button" variant="champagne" onClick={handleWebShare}>
+          Share Link
+        </PlushButton>
+      </div>
+    </PlushDialog>
   );
 }
 
@@ -245,51 +215,46 @@ export function ReportModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true">
-      <form onSubmit={handleSubmit} className="plush-surface rounded-3xl max-w-md w-full p-6 space-y-4">
+    <div className="fixed inset-0 z-50 bg-[#14050D]/65 backdrop-blur-md flex items-center justify-center p-4" role="dialog" aria-modal="true">
+      <form onSubmit={handleSubmit} className="plush-animate-pop plush-panel rounded-3xl max-w-md w-full p-6 space-y-4">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-[#C93B52]">
+          <div className="flex items-center gap-2 text-[#E54D67]">
             <Flag className="w-4 h-4" />
             <h3 className="font-display font-bold text-lg text-[#321323] dark:text-[#F7E8DC]">Report {targetType}</h3>
           </div>
-          <button type="button" onClick={onClose} className="p-2 rounded-xl hover:bg-[#321323]/6 dark:hover:bg-[#F7E8DC]/10">
+          <PlushIconButton type="button" size="sm" variant="velvet" onClick={onClose} aria-label="Close report">
             <X className="w-4 h-4" />
-          </button>
+          </PlushIconButton>
         </div>
         <p className="text-xs text-[#684A58] dark:text-[#D4B7C3]">Reporting: {targetLabel}</p>
 
-        <label className="block space-y-1.5">
-          <span className="text-xs font-medium text-[#321323] dark:text-[#F7E8DC]">Reason</span>
-          <select
-            value={reason}
-            onChange={(e) => setReason(e.target.value as any)}
-            className="w-full rounded-xl px-3 py-2.5 text-sm plush-felt-inset text-[#321323] dark:text-[#F7E8DC] outline-none"
-          >
-            <option value="spam">Spam or automated abuse</option>
-            <option value="harassment">Harassment or intimidation</option>
-            <option value="impersonation">Impersonation</option>
-            <option value="privacy_violation">Private data exposure</option>
-            <option value="other">Other safety concern</option>
-          </select>
-        </label>
+        <PlushSelect
+          label="Reason"
+          value={reason}
+          onChange={(val) => setReason(val)}
+          options={[
+            { value: 'spam', label: 'Spam or automated abuse' },
+            { value: 'harassment', label: 'Harassment or intimidation' },
+            { value: 'impersonation', label: 'Impersonation' },
+            { value: 'privacy_violation', label: 'Private data exposure' },
+            { value: 'other', label: 'Other safety concern' },
+          ]}
+        />
 
-        <label className="block space-y-1.5">
-          <span className="text-xs font-medium text-[#321323] dark:text-[#F7E8DC]">Additional context</span>
-          <textarea
-            rows={3}
-            value={details}
-            onChange={(e) => setDetails(e.target.value)}
-            placeholder="Share helpful details for moderators..."
-            className="w-full rounded-xl px-3 py-2 text-sm plush-felt-inset text-[#321323] dark:text-[#F7E8DC] outline-none"
-          />
-        </label>
+        <PlushTextArea
+          label="Additional context"
+          rows={3}
+          value={details}
+          onChange={(e) => setDetails(e.target.value)}
+          placeholder="Share helpful details for moderators..."
+        />
 
         <div className="flex justify-end gap-2 pt-2">
           <PlushButton type="button" variant="secondary" onClick={onClose}>
             Cancel
           </PlushButton>
-          <PlushButton type="submit" variant="danger" disabled={submitting}>
-            {submitting ? 'Submitting...' : 'Submit Report'}
+          <PlushButton type="submit" variant="danger" loading={submitting}>
+            Submit Report
           </PlushButton>
         </div>
       </form>

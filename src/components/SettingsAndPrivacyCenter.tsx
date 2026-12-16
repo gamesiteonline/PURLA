@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   Accessibility,
   Bell,
+  Check,
   Database,
   Download,
   Eye,
@@ -14,17 +15,38 @@ import {
   Lock,
   LogOut,
   MessageSquare,
+  Music,
   Palette,
+  Play,
   Shield,
+  Square,
   Trash2,
   User,
   UserX,
   Wifi,
 } from 'lucide-react';
 import type { StorageBreakdown, UserSessionInfo } from '../../packages/shared-types';
-import { formatBytes, formatRelativeTime } from '../../packages/shared-utils';
+import {
+  PURLA_NOTIFICATION_TONES,
+  formatBytes,
+  formatRelativeTime,
+  type NotificationToneCategory,
+} from '../../packages/shared-utils';
 import { usePurla } from '../context/PurlaContext';
-import { AvatarView, PlushButton } from './PlushPrimitives';
+import { purlaSoundEngine } from '../utils/soundEngine';
+import {
+  AvatarView,
+  PlushBadge,
+  PlushButton,
+  PlushCard,
+  PlushIconButton,
+  PlushProgress,
+  PlushSegmentedControl,
+  PlushSelect,
+  PlushTextArea,
+  PlushTextField,
+  PlushToggle,
+} from './PlushPrimitives';
 
 const SETTINGS_CATEGORIES = [
   { id: 'profile', label: 'Profile', icon: User },
@@ -50,6 +72,11 @@ const SETTINGS_CATEGORIES = [
 ] as const;
 
 type SettingsTabId = (typeof SETTINGS_CATEGORIES)[number]['id'];
+
+const QUIET_TIME_SLOTS = Array.from({ length: 24 }, (_, h) => {
+  const val = `${String(h).padStart(2, '0')}:00`;
+  return { value: val, label: val };
+});
 
 export function SettingsAndPrivacyCenter() {
   const {
@@ -79,6 +106,10 @@ export function SettingsAndPrivacyCenter() {
   const [occupation, setOccupation] = useState(user?.occupation || '');
   const [interestsText, setInterestsText] = useState((user?.interests || []).join(', '));
 
+  // Notification Sound Studio state
+  const [toneFilter, setToneFilter] = useState<'all' | NotificationToneCategory>('all');
+  const [playingToneId, setPlayingToneId] = useState<string | null>(null);
+
   // Sessions & Storage
   const [sessions, setSessions] = useState<UserSessionInfo[]>([]);
   const [storage, setStorage] = useState<StorageBreakdown | null>(null);
@@ -102,6 +133,10 @@ export function SettingsAndPrivacyCenter() {
     if (tab === 'storage') {
       api.getStorageUsage().then(setStorage).catch(() => {});
     }
+    return () => {
+      purlaSoundEngine.stop();
+      setPlayingToneId(null);
+    };
   }, [tab, api]);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
@@ -142,6 +177,22 @@ export function SettingsAndPrivacyCenter() {
     }
   };
 
+  const filteredTones = PURLA_NOTIFICATION_TONES.filter((t) => toneFilter === 'all' || t.category === toneFilter);
+
+  const handlePreviewTone = (toneId: string) => {
+    if (playingToneId === toneId) {
+      purlaSoundEngine.stop();
+      setPlayingToneId(null);
+      return;
+    }
+    const tone = PURLA_NOTIFICATION_TONES.find((t) => t.id === toneId);
+    if (!tone) return;
+    setPlayingToneId(toneId);
+    purlaSoundEngine.playTone(tone, () => {
+      setPlayingToneId((cur) => (cur === toneId ? null : cur));
+    });
+  };
+
   return (
     <div className="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden">
       {/* 20-Category Settings Sidebar */}
@@ -157,8 +208,8 @@ export function SettingsAndPrivacyCenter() {
                 active
                   ? 'plush-medallion'
                   : item.id === 'delete'
-                  ? 'text-[#DF6698] hover:bg-[#C93B52]/15'
-                  : 'text-[#321323] dark:text-[#E3C7D3] hover:bg-white/25 dark:hover:bg-[#321323]/45'
+                    ? 'text-[#E54D67] hover:bg-[#C93B52]/15'
+                    : 'text-[#321323] dark:text-[#E3C7D3] hover:bg-white/25 dark:hover:bg-[#321323]/45'
               }`}
             >
               <Icon className="w-4 h-4 shrink-0" />
@@ -174,7 +225,7 @@ export function SettingsAndPrivacyCenter() {
           {tab === 'profile' && (
             <form onSubmit={handleSaveProfile} className="plush-surface rounded-3xl p-6 space-y-4">
               <div className="flex items-center gap-4">
-                <AvatarView src={user?.avatarUrl} name={user?.displayName || 'PURLA'} size="lg" verified={user?.verified} />
+                <AvatarView src={user?.avatarUrl} name={user?.displayName || 'PURLA'} size="lg" verified={user?.verified} embroidered />
                 <div>
                   <h2 className="font-display font-bold text-xl">{user?.displayName}</h2>
                   <p className="text-xs text-[#8C6D7B]">
@@ -184,68 +235,19 @@ export function SettingsAndPrivacyCenter() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <label className="block space-y-1">
-                  <span className="text-xs font-medium">Display name</span>
-                  <input
-                    required
-                    value={displayName}
-                    onChange={(e) => setDisplayName(e.target.value)}
-                    className="w-full rounded-xl px-3.5 py-2 text-sm plush-felt-inset text-[#321323] dark:text-[#F7E8DC] outline-none"
-                  />
-                </label>
-                <label className="block space-y-1">
-                  <span className="text-xs font-medium">Occupation</span>
-                  <input
-                    value={occupation}
-                    onChange={(e) => setOccupation(e.target.value)}
-                    className="w-full rounded-xl px-3.5 py-2 text-sm plush-felt-inset text-[#321323] dark:text-[#F7E8DC] outline-none"
-                  />
-                </label>
-                <label className="block space-y-1">
-                  <span className="text-xs font-medium">Location (optional)</span>
-                  <input
-                    value={location}
-                    onChange={(e) => setLocation(e.target.value)}
-                    className="w-full rounded-xl px-3.5 py-2 text-sm plush-felt-inset text-[#321323] dark:text-[#F7E8DC] outline-none"
-                  />
-                </label>
-                <label className="block space-y-1">
-                  <span className="text-xs font-medium">Website (https://)</span>
-                  <input
-                    value={website}
-                    onChange={(e) => setWebsite(e.target.value)}
-                    className="w-full rounded-xl px-3.5 py-2 text-sm plush-felt-inset text-[#321323] dark:text-[#F7E8DC] outline-none"
-                  />
-                </label>
+                <PlushTextField label="Display name" required value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
+                <PlushTextField label="Occupation" value={occupation} onChange={(e) => setOccupation(e.target.value)} />
+                <PlushTextField label="Location (optional)" value={location} onChange={(e) => setLocation(e.target.value)} />
+                <PlushTextField label="Website (https://)" value={website} onChange={(e) => setWebsite(e.target.value)} />
               </div>
 
-              <label className="block space-y-1">
-                <span className="text-xs font-medium">Bio</span>
-                <input
-                  value={bio}
-                  onChange={(e) => setBio(e.target.value)}
-                  className="w-full rounded-xl px-3.5 py-2 text-sm plush-felt-inset text-[#321323] dark:text-[#F7E8DC] outline-none"
-                />
-              </label>
-
-              <label className="block space-y-1">
-                <span className="text-xs font-medium">About</span>
-                <textarea
-                  rows={3}
-                  value={about}
-                  onChange={(e) => setAbout(e.target.value)}
-                  className="w-full rounded-xl px-3.5 py-2 text-sm plush-felt-inset text-[#321323] dark:text-[#F7E8DC] outline-none"
-                />
-              </label>
-
-              <label className="block space-y-1">
-                <span className="text-xs font-medium">Interests (comma-separated, used for optional discovery)</span>
-                <input
-                  value={interestsText}
-                  onChange={(e) => setInterestsText(e.target.value)}
-                  className="w-full rounded-xl px-3.5 py-2 text-sm plush-felt-inset text-[#321323] dark:text-[#F7E8DC] outline-none"
-                />
-              </label>
+              <PlushTextField label="Bio" value={bio} onChange={(e) => setBio(e.target.value)} />
+              <PlushTextArea label="About" rows={3} value={about} onChange={(e) => setAbout(e.target.value)} />
+              <PlushTextField
+                label="Interests (comma-separated, used for optional discovery)"
+                value={interestsText}
+                onChange={(e) => setInterestsText(e.target.value)}
+              />
 
               <div className="flex justify-end">
                 <PlushButton type="submit">Save Profile</PlushButton>
@@ -254,7 +256,7 @@ export function SettingsAndPrivacyCenter() {
           )}
 
           {tab === 'account' && (
-            <div className="plush-surface rounded-3xl p-6 space-y-5">
+            <PlushCard material="velvet" className="p-6 space-y-5">
               <h2 className="font-display font-bold text-xl">Account & Personal Data Rights</h2>
               <p className="text-sm text-[#684A58] dark:text-[#D4B7C3]">
                 Download a complete copy of your PURLA account profile, settings, authored messages, and posts in open JSON format.
@@ -263,15 +265,15 @@ export function SettingsAndPrivacyCenter() {
                 <PlushButton onClick={handleExportData}>
                   <Download className="w-4 h-4" /> Export My Data (JSON)
                 </PlushButton>
-                <PlushButton variant="secondary" onClick={logout}>
+                <PlushButton variant="champagne" onClick={logout}>
                   <LogOut className="w-4 h-4" /> Sign out of this session
                 </PlushButton>
               </div>
-            </div>
+            </PlushCard>
           )}
 
           {tab === 'privacy' && privacy && (
-            <div className="plush-surface rounded-3xl p-6 space-y-5">
+            <PlushCard material="velvet" className="p-6 space-y-5">
               <h2 className="font-display font-bold text-xl">Privacy Center</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                 {(
@@ -286,24 +288,17 @@ export function SettingsAndPrivacyCenter() {
                     { key: 'postDefaultVisibility', label: 'Default post audience', opts: ['public', 'followers', 'contacts'] },
                   ] as const
                 ).map((field) => (
-                  <label key={field.key} className="block space-y-1">
-                    <span className="text-xs font-medium text-[#684A58] dark:text-[#D4B7C3]">{field.label}</span>
-                    <select
-                      value={String(privacy[field.key])}
-                      onChange={(e) => updatePrivacyState({ [field.key]: e.target.value })}
-                      className="w-full rounded-xl px-3 py-2 text-sm plush-felt-inset text-[#321323] dark:text-[#F7E8DC] outline-none"
-                    >
-                      {field.opts.map((o) => (
-                        <option key={o} value={o}>
-                          {o}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <PlushSelect
+                    key={field.key}
+                    label={field.label}
+                    value={String(privacy[field.key])}
+                    onChange={(val) => updatePrivacyState({ [field.key]: val })}
+                    options={field.opts.map((o) => ({ value: o, label: o }))}
+                  />
                 ))}
               </div>
 
-              <div className="space-y-3 pt-2 border-t border-[#321323]/10">
+              <div className="space-y-4 pt-3 border-t border-[#321323]/10 dark:border-[#F7E8DC]/10">
                 {(
                   [
                     { key: 'readReceipts', label: 'Send read receipts in conversations' },
@@ -314,51 +309,36 @@ export function SettingsAndPrivacyCenter() {
                     { key: 'privateNotificationPreviews', label: 'Hide message contents in push/alert previews' },
                   ] as const
                 ).map((toggle) => (
-                  <label key={toggle.key} className="flex items-center justify-between gap-4 cursor-pointer">
-                    <span className="text-sm">{toggle.label}</span>
-                    <input
-                      type="checkbox"
-                      checked={Boolean(privacy[toggle.key])}
-                      onChange={(e) => updatePrivacyState({ [toggle.key]: e.target.checked })}
-                      className="w-4 h-4 accent-[#C94E83]"
-                    />
-                  </label>
+                  <PlushToggle
+                    key={toggle.key}
+                    label={toggle.label}
+                    checked={Boolean(privacy[toggle.key])}
+                    onChange={(val) => updatePrivacyState({ [toggle.key]: val })}
+                  />
                 ))}
               </div>
-            </div>
+            </PlushCard>
           )}
 
           {tab === 'security' && preferences && (
-            <div className="plush-surface rounded-3xl p-6 space-y-6">
+            <PlushCard material="velvet" className="p-6 space-y-6">
               <h2 className="font-display font-bold text-xl">Security Center</h2>
-              <div className="space-y-3">
-                <label className="flex items-center justify-between cursor-pointer">
-                  <span className="text-sm">Two-step verification protection</span>
-                  <input
-                    type="checkbox"
-                    checked={preferences.twoFactorEnabled}
-                    onChange={(e) => updatePreferencesState({ twoFactorEnabled: e.target.checked })}
-                    className="w-4 h-4 accent-[#C94E83]"
-                  />
-                </label>
-                <label className="flex items-center justify-between cursor-pointer">
-                  <span className="text-sm">Biometric unlock (supported devices)</span>
-                  <input
-                    type="checkbox"
-                    checked={preferences.biometricUnlock}
-                    onChange={(e) => updatePreferencesState({ biometricUnlock: e.target.checked })}
-                    className="w-4 h-4 accent-[#C94E83]"
-                  />
-                </label>
-                <label className="flex items-center justify-between cursor-pointer">
-                  <span className="text-sm">Login alerts for new sessions</span>
-                  <input
-                    type="checkbox"
-                    checked={preferences.loginAlerts}
-                    onChange={(e) => updatePreferencesState({ loginAlerts: e.target.checked })}
-                    className="w-4 h-4 accent-[#C94E83]"
-                  />
-                </label>
+              <div className="space-y-4">
+                <PlushToggle
+                  label="Two-step verification protection"
+                  checked={preferences.twoFactorEnabled}
+                  onChange={(val) => updatePreferencesState({ twoFactorEnabled: val })}
+                />
+                <PlushToggle
+                  label="Biometric unlock (supported devices)"
+                  checked={preferences.biometricUnlock}
+                  onChange={(val) => updatePreferencesState({ biometricUnlock: val })}
+                />
+                <PlushToggle
+                  label="Login alerts for new sessions"
+                  checked={preferences.loginAlerts}
+                  onChange={(val) => updatePreferencesState({ loginAlerts: val })}
+                />
               </div>
 
               <form
@@ -373,174 +353,265 @@ export function SettingsAndPrivacyCenter() {
                     showToast(err?.message || 'Password change failed');
                   }
                 }}
-                className="pt-4 border-t border-[#321323]/10 space-y-3"
+                className="pt-4 border-t border-[#321323]/10 dark:border-[#F7E8DC]/10 space-y-3"
               >
                 <h3 className="font-display font-semibold text-base">Change Password</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <input
+                  <PlushTextField
                     required
                     type="password"
                     value={curPass}
                     onChange={(e) => setCurPass(e.target.value)}
                     placeholder="Current password"
-                    className="rounded-xl px-3.5 py-2 text-sm plush-felt-inset text-[#321323] dark:text-[#F7E8DC] outline-none"
                   />
-                  <input
+                  <PlushTextField
                     required
                     type="password"
                     minLength={8}
                     value={newPass}
                     onChange={(e) => setNewPass(e.target.value)}
                     placeholder="New password (8+ chars)"
-                    className="rounded-xl px-3.5 py-2 text-sm plush-felt-inset text-[#321323] dark:text-[#F7E8DC] outline-none"
                   />
                 </div>
                 <PlushButton type="submit" size="sm">
                   Update Password
                 </PlushButton>
               </form>
-            </div>
+            </PlushCard>
           )}
 
           {tab === 'notifications' && preferences && (
-            <div className="plush-surface rounded-3xl p-6 space-y-4">
-              <h2 className="font-display font-bold text-xl">Notification Preferences</h2>
-              {(
-                [
-                  { key: 'notifyMessages', label: 'New message alerts' },
-                  { key: 'notifyCalls', label: 'Incoming call alerts' },
-                  { key: 'notifySocial', label: 'Followers, comments, and community activity' },
-                  { key: 'notifySecurity', label: 'Security & sign-in alerts' },
-                  { key: 'notificationSound', label: 'Notification sounds' },
-                  { key: 'notificationVibration', label: 'Vibration (mobile devices)' },
-                  { key: 'quietHoursEnabled', label: 'Quiet hours (pause non-urgent notifications)' },
-                ] as const
-              ).map((item) => (
-                <label key={item.key} className="flex items-center justify-between cursor-pointer text-sm">
-                  <span>{item.label}</span>
-                  <input
-                    type="checkbox"
-                    checked={Boolean(preferences[item.key])}
-                    onChange={(e) => updatePreferencesState({ [item.key]: e.target.checked })}
-                    className="w-4 h-4 accent-[#C94E83]"
-                  />
-                </label>
-              ))}
-              {preferences.quietHoursEnabled && (
-                <div className="flex items-center gap-3 pt-2 text-xs">
-                  <label className="space-y-1">
-                    <span>Start</span>
-                    <input
-                      type="time"
-                      value={preferences.quietHoursStart}
-                      onChange={(e) => updatePreferencesState({ quietHoursStart: e.target.value })}
-                      className="block rounded-xl px-3 py-1.5 plush-felt-inset text-[#321323] dark:text-[#F7E8DC] outline-none"
-                    />
-                  </label>
-                  <label className="space-y-1">
-                    <span>End</span>
-                    <input
-                      type="time"
-                      value={preferences.quietHoursEnd}
-                      onChange={(e) => updatePreferencesState({ quietHoursEnd: e.target.value })}
-                      className="block rounded-xl px-3 py-1.5 plush-felt-inset text-[#321323] dark:text-[#F7E8DC] outline-none"
-                    />
-                  </label>
+            <div className="space-y-5">
+              <PlushCard material="velvet" className="p-6 space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h2 className="font-display font-bold text-xl">Notification Preferences</h2>
+                    <p className="text-xs text-[#684A58] dark:text-[#D4B7C3] mt-0.5">
+                      Control alerts, haptic response, quiet hours, and custom PURLA chimes.
+                    </p>
+                  </div>
+                  <PlushBadge tone="satin">PURLA Studio</PlushBadge>
                 </div>
-              )}
+
+                <div className="space-y-4 pt-2">
+                  {(
+                    [
+                      { key: 'notifyMessages', label: 'New message alerts', desc: 'Alert on direct and group replies' },
+                      { key: 'notifyCalls', label: 'Incoming call alerts', desc: 'Voice and video call rings' },
+                      { key: 'notifySocial', label: 'Social & community activity', desc: 'Followers, reactions, and replies' },
+                      { key: 'notifySecurity', label: 'Security & sign-in alerts', desc: 'New session verification notices' },
+                      { key: 'notificationSound', label: 'Notification sounds', desc: 'Play selected PURLA plush chime' },
+                      { key: 'notificationVibration', label: 'Vibration (mobile devices)', desc: 'Soft haptic pulse on supported hardware' },
+                      { key: 'quietHoursEnabled', label: 'Quiet hours', desc: 'Pause non-urgent alerts on schedule' },
+                    ] as const
+                  ).map((item) => (
+                    <PlushToggle
+                      key={item.key}
+                      label={item.label}
+                      description={item.desc}
+                      checked={Boolean(preferences[item.key])}
+                      onChange={(val) => updatePreferencesState({ [item.key]: val })}
+                    />
+                  ))}
+                </div>
+
+                {preferences.quietHoursEnabled && (
+                  <div className="grid grid-cols-2 gap-3 pt-3 border-t border-[#321323]/10 dark:border-[#F7E8DC]/10">
+                    <PlushSelect
+                      label="Quiet hours start"
+                      value={preferences.quietHoursStart}
+                      onChange={(val) => updatePreferencesState({ quietHoursStart: val })}
+                      options={
+                        QUIET_TIME_SLOTS.some((s) => s.value === preferences.quietHoursStart)
+                          ? QUIET_TIME_SLOTS
+                          : [{ value: preferences.quietHoursStart, label: preferences.quietHoursStart }, ...QUIET_TIME_SLOTS]
+                      }
+                    />
+                    <PlushSelect
+                      label="Quiet hours end"
+                      value={preferences.quietHoursEnd}
+                      onChange={(val) => updatePreferencesState({ quietHoursEnd: val })}
+                      options={
+                        QUIET_TIME_SLOTS.some((s) => s.value === preferences.quietHoursEnd)
+                          ? QUIET_TIME_SLOTS
+                          : [{ value: preferences.quietHoursEnd, label: preferences.quietHoursEnd }, ...QUIET_TIME_SLOTS]
+                      }
+                    />
+                  </div>
+                )}
+              </PlushCard>
+
+              {/* Notification Sound Selection Studio */}
+              <PlushCard material="quilted" className="p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-9 h-9 rounded-full plush-medallion flex items-center justify-center">
+                      <Music className="w-4 h-4" />
+                    </span>
+                    <div>
+                      <h3 className="font-display font-bold text-base">Notification Sound Studio</h3>
+                      <p className="text-xs text-[#684A58] dark:text-[#D4B7C3]">
+                        Preview synthesized chimes live and assign your signature PURLA tone.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto pb-1">
+                  <PlushSegmentedControl
+                    value={toneFilter}
+                    onChange={setToneFilter}
+                    options={[
+                      { id: 'all', label: 'All' },
+                      { id: 'purla', label: 'Unique PURLA' },
+                      { id: 'soft', label: 'Soft' },
+                      { id: 'playful', label: 'Playful' },
+                      { id: 'classic', label: 'Classic' },
+                      { id: 'elegant', label: 'Elegant' },
+                      { id: 'gentle', label: 'Gentle' },
+                    ]}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {filteredTones.map((tone) => {
+                    const selected = (preferences.notificationTone || 'purla_velvet_chime') === tone.id;
+                    const playing = playingToneId === tone.id;
+                    return (
+                      <div
+                        key={tone.id}
+                        className={`rounded-2xl p-4 space-y-3 transition-all ${
+                          selected
+                            ? 'plush-mat-secondary-velvet ring-2 ring-[#F18BA7]'
+                            : 'plush-cushion'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="font-display font-bold text-sm truncate">{tone.name}</span>
+                              {selected && <PlushBadge tone="satin">Selected</PlushBadge>}
+                            </div>
+                            <p className="text-xs opacity-80 mt-0.5">{tone.description}</p>
+                          </div>
+                          <PlushIconButton
+                            type="button"
+                            size="sm"
+                            variant={playing ? 'fur' : 'champagne'}
+                            onClick={() => handlePreviewTone(tone.id)}
+                            aria-label={playing ? `Stop preview ${tone.name}` : `Preview ${tone.name}`}
+                          >
+                            {playing ? <Square className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current ml-0.5" />}
+                          </PlushIconButton>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-3">
+                          {/* Animated sound wave */}
+                          <div className="flex items-end gap-1 h-5 flex-1" aria-hidden="true">
+                            {[45, 78, 60, 95, 70, 88, 52].map((h, i) => (
+                              <span
+                                key={i}
+                                className={`flex-1 rounded-full ${
+                                  playing ? 'plush-wave-bar bg-[#F18BA7]' : 'bg-current opacity-25'
+                                }`}
+                                style={{ height: `${h}%`, animationDelay: `${i * 60}ms` }}
+                              />
+                            ))}
+                          </div>
+
+                          <PlushButton
+                            type="button"
+                            size="sm"
+                            variant={selected ? 'champagne' : 'primary'}
+                            onClick={() => updatePreferencesState({ notificationTone: tone.id })}
+                          >
+                            {selected ? (
+                              <>
+                                <Check className="w-3.5 h-3.5" /> Active
+                              </>
+                            ) : (
+                              'Use Tone'
+                            )}
+                          </PlushButton>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </PlushCard>
             </div>
           )}
 
           {tab === 'appearance' && (
-            <div className="plush-surface rounded-3xl p-6 space-y-5">
+            <PlushCard material="velvet" className="p-6 space-y-5">
               <h2 className="font-display font-bold text-xl">Appearance & Plush Theme</h2>
               <p className="text-sm text-[#623D4E] dark:text-[#E3C7D3]">
                 Switch between Light Plush (Champagne Cream & Dusty Rose) and Dark Plush (Deep Plum & Raspberry Velvet).
               </p>
               <div className="flex flex-wrap gap-3">
-                <PlushButton variant={theme === 'light' ? 'primary' : 'secondary'} onClick={() => theme === 'dark' && toggleTheme()}>
+                <PlushButton variant={theme === 'light' ? 'primary' : 'velvet'} onClick={() => theme === 'dark' && toggleTheme()}>
                   Light Plush Theme
                 </PlushButton>
-                <PlushButton variant={theme === 'dark' ? 'primary' : 'secondary'} onClick={() => theme === 'light' && toggleTheme()}>
+                <PlushButton variant={theme === 'dark' ? 'primary' : 'velvet'} onClick={() => theme === 'light' && toggleTheme()}>
                   Dark Plush Theme
                 </PlushButton>
               </div>
-              <label className="flex items-center justify-between pt-4 border-t border-[#321323]/10 dark:border-[#F7E8DC]/10 cursor-pointer">
-                <div>
-                  <span className="text-sm font-semibold block">Plush Velvet Texture</span>
-                  <span className="text-xs text-[#886173] dark:text-[#B994A6]">
-                    Enable woven velvet micro-fiber nap, stitched grain, and cushioned depth
-                  </span>
-                </div>
-                <input
-                  type="checkbox"
+              <div className="pt-4 border-t border-[#321323]/10 dark:border-[#F7E8DC]/10">
+                <PlushToggle
+                  label="Plush Velvet Texture"
+                  description="Enable woven velvet micro-fiber nap, quilted stitching, embroidery, and cushioned depth"
                   checked={plushTexture}
-                  onChange={(e) => updatePreferencesState({ plushTexture: e.target.checked })}
-                  className="w-4 h-4 accent-[#C94E83]"
+                  onChange={(val) => updatePreferencesState({ plushTexture: val })}
                 />
-              </label>
-            </div>
+              </div>
+            </PlushCard>
           )}
 
           {tab === 'language' && preferences && (
-            <div className="plush-surface rounded-3xl p-6 space-y-4">
+            <PlushCard material="velvet" className="p-6 space-y-4">
               <h2 className="font-display font-bold text-xl">Language</h2>
               <p className="text-xs text-[#684A58] dark:text-[#D4B7C3]">
                 Choose your interface language. PURLA ships with English and Swahili (Kiswahili) translation packs.
               </p>
               <div className="flex gap-3">
                 <PlushButton
-                  variant={preferences.language === 'en' ? 'primary' : 'secondary'}
+                  variant={preferences.language === 'en' ? 'primary' : 'velvet'}
                   onClick={() => updatePreferencesState({ language: 'en' })}
                 >
                   English
                 </PlushButton>
                 <PlushButton
-                  variant={preferences.language === 'sw' ? 'primary' : 'secondary'}
+                  variant={preferences.language === 'sw' ? 'primary' : 'velvet'}
                   onClick={() => updatePreferencesState({ language: 'sw' })}
                 >
                   Kiswahili (Swahili)
                 </PlushButton>
               </div>
-            </div>
+            </PlushCard>
           )}
 
           {tab === 'chats' && preferences && (
-            <div className="plush-surface rounded-3xl p-6 space-y-4">
+            <PlushCard material="velvet" className="p-6 space-y-4">
               <h2 className="font-display font-bold text-xl">Chat Preferences</h2>
-              <label className="flex items-center justify-between text-sm cursor-pointer">
-                <span>Press Enter to send messages</span>
-                <input
-                  type="checkbox"
-                  checked={preferences.enterToSend}
-                  onChange={(e) => updatePreferencesState({ enterToSend: e.target.checked })}
-                  className="w-4 h-4 accent-[#C94E83]"
-                />
-              </label>
-            </div>
+              <PlushToggle
+                label="Press Enter to send messages"
+                checked={preferences.enterToSend}
+                onChange={(val) => updatePreferencesState({ enterToSend: val })}
+              />
+            </PlushCard>
           )}
 
           {tab === 'storage' && (
-            <div className="plush-surface rounded-3xl p-6 space-y-5">
+            <PlushCard material="velvet" className="p-6 space-y-5">
               <h2 className="font-display font-bold text-xl">Storage Manager</h2>
               {!storage ? (
                 <p className="text-xs text-[#8C6D7B]">Calculating storage usage...</p>
               ) : (
                 <>
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span>Used space</span>
-                      <span className="font-mono-tabular">
-                        {formatBytes(storage.totalBytes)} / {formatBytes(storage.quotaBytes)}
-                      </span>
-                    </div>
-                    <div className="h-2.5 rounded-full bg-[#F2EAE4] dark:bg-[#160A11] overflow-hidden">
-                      <div
-                        className="h-full bg-[#C94E83]"
-                        style={{ width: `${Math.min(100, (storage.totalBytes / storage.quotaBytes) * 100)}%` }}
-                      />
-                    </div>
-                  </div>
+                  <PlushProgress
+                    value={(storage.totalBytes / storage.quotaBytes) * 100}
+                    label={`Used space · ${formatBytes(storage.totalBytes)} / ${formatBytes(storage.quotaBytes)}`}
+                  />
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                     <div className="p-3 rounded-2xl plush-felt-inset">
@@ -593,40 +664,32 @@ export function SettingsAndPrivacyCenter() {
                   </div>
                 </>
               )}
-            </div>
+            </PlushCard>
           )}
 
           {tab === 'data_usage' && preferences && (
-            <div className="plush-surface rounded-3xl p-6 space-y-4">
+            <PlushCard material="velvet" className="p-6 space-y-4">
               <h2 className="font-display font-bold text-xl">Data Usage & Media Auto-Download</h2>
-              <label className="flex items-center justify-between text-sm cursor-pointer">
-                <span>Auto-download media on Wi-Fi</span>
-                <input
-                  type="checkbox"
-                  checked={preferences.autoDownloadWifi}
-                  onChange={(e) => updatePreferencesState({ autoDownloadWifi: e.target.checked })}
-                  className="w-4 h-4 accent-[#C94E83]"
-                />
-              </label>
-              <label className="flex items-center justify-between text-sm cursor-pointer">
-                <span>Auto-download media on cellular networks</span>
-                <input
-                  type="checkbox"
-                  checked={preferences.autoDownloadCellular}
-                  onChange={(e) => updatePreferencesState({ autoDownloadCellular: e.target.checked })}
-                  className="w-4 h-4 accent-[#C94E83]"
-                />
-              </label>
-            </div>
+              <PlushToggle
+                label="Auto-download media on Wi-Fi"
+                checked={preferences.autoDownloadWifi}
+                onChange={(val) => updatePreferencesState({ autoDownloadWifi: val })}
+              />
+              <PlushToggle
+                label="Auto-download media on cellular networks"
+                checked={preferences.autoDownloadCellular}
+                onChange={(val) => updatePreferencesState({ autoDownloadCellular: val })}
+              />
+            </PlushCard>
           )}
 
           {tab === 'devices' && (
-            <div className="plush-surface rounded-3xl p-6 space-y-4">
+            <PlushCard material="velvet" className="p-6 space-y-4">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="font-display font-bold text-xl">Linked Devices & Active Sessions</h2>
                 <PlushButton
                   size="sm"
-                  variant="secondary"
+                  variant="champagne"
                   onClick={async () => {
                     await api.revokeOtherSessions();
                     api.listSessions().then((r) => setSessions(r.sessions));
@@ -663,57 +726,47 @@ export function SettingsAndPrivacyCenter() {
                   </div>
                 ))}
               </div>
-            </div>
+            </PlushCard>
           )}
 
           {tab === 'accessibility' && preferences && (
-            <div className="plush-surface rounded-3xl p-6 space-y-4">
+            <PlushCard material="velvet" className="p-6 space-y-4">
               <h2 className="font-display font-bold text-xl">Accessibility</h2>
-              <label className="block space-y-1 text-sm">
-                <span className="text-xs font-medium">Text size</span>
-                <select
-                  value={preferences.textScale}
-                  onChange={(e) => updatePreferencesState({ textScale: e.target.value as any })}
-                  className="w-full rounded-xl px-3 py-2 plush-felt-inset text-[#321323] dark:text-[#F7E8DC] outline-none"
-                >
-                  <option value="normal">Standard</option>
-                  <option value="large">Large</option>
-                  <option value="xlarge">Extra Large</option>
-                </select>
-              </label>
-              <label className="flex items-center justify-between text-sm cursor-pointer">
-                <span>Reduced motion</span>
-                <input
-                  type="checkbox"
-                  checked={preferences.reducedMotion}
-                  onChange={(e) => updatePreferencesState({ reducedMotion: e.target.checked })}
-                  className="w-4 h-4 accent-[#C94E83]"
-                />
-              </label>
-              <label className="flex items-center justify-between text-sm cursor-pointer">
-                <span>High contrast borders</span>
-                <input
-                  type="checkbox"
-                  checked={preferences.highContrast}
-                  onChange={(e) => updatePreferencesState({ highContrast: e.target.checked })}
-                  className="w-4 h-4 accent-[#C94E83]"
-                />
-              </label>
-            </div>
+              <PlushSelect
+                label="Text size"
+                value={preferences.textScale}
+                onChange={(val) => updatePreferencesState({ textScale: val as any })}
+                options={[
+                  { value: 'normal', label: 'Standard' },
+                  { value: 'large', label: 'Large' },
+                  { value: 'xlarge', label: 'Extra Large' },
+                ]}
+              />
+              <PlushToggle
+                label="Reduced motion"
+                checked={preferences.reducedMotion}
+                onChange={(val) => updatePreferencesState({ reducedMotion: val })}
+              />
+              <PlushToggle
+                label="High contrast borders"
+                checked={preferences.highContrast}
+                onChange={(val) => updatePreferencesState({ highContrast: val })}
+              />
+            </PlushCard>
           )}
 
           {(tab === 'contacts' || tab === 'blocked') && (
-            <div className="plush-surface rounded-3xl p-6 space-y-3">
+            <PlushCard material="velvet" className="p-6 space-y-3">
               <h2 className="font-display font-bold text-xl">{tab === 'contacts' ? 'Contacts Management' : 'Blocked Accounts'}</h2>
               <p className="text-sm text-[#684A58] dark:text-[#D4B7C3]">
                 View, add, unblock, and share QR codes from your Contacts center.
               </p>
               <PlushButton onClick={() => setActiveNav('contacts')}>Open Contacts Manager</PlushButton>
-            </div>
+            </PlushCard>
           )}
 
           {tab === 'help' && (
-            <div className="plush-surface rounded-3xl p-6 space-y-3 text-sm leading-relaxed">
+            <PlushCard material="velvet" className="p-6 space-y-3 text-sm leading-relaxed">
               <h2 className="font-display font-bold text-xl">Help & Support</h2>
               <p>Need assistance with messaging, calling permissions, or privacy controls?</p>
               <ul className="list-disc pl-5 space-y-1 text-[#684A58] dark:text-[#D4B7C3]">
@@ -721,41 +774,41 @@ export function SettingsAndPrivacyCenter() {
                 <li>Messages composed offline stay queued in your browser session and retry automatically when reconnected.</li>
                 <li>Check the Privacy Center tab anytime to restrict who can find, call, or message your account.</li>
               </ul>
-            </div>
+            </PlushCard>
           )}
 
           {tab === 'terms' && (
-            <div className="plush-surface rounded-3xl p-6 space-y-3 text-sm leading-relaxed">
+            <PlushCard material="velvet" className="p-6 space-y-3 text-sm leading-relaxed">
               <h2 className="font-display font-bold text-xl">PURLA Terms of Service</h2>
               <p className="text-[#684A58] dark:text-[#D4B7C3]">
                 You retain ownership of the messages, media, and stories you share on PURLA. Automated spam, impersonation, harassment, and non-consensual sharing are prohibited and subject to community moderation and account suspension.
               </p>
-            </div>
+            </PlushCard>
           )}
 
           {tab === 'privacy_policy' && (
-            <div className="plush-surface rounded-3xl p-6 space-y-3 text-sm leading-relaxed">
+            <PlushCard material="velvet" className="p-6 space-y-3 text-sm leading-relaxed">
               <h2 className="font-display font-bold text-xl">PURLA Privacy Policy</h2>
               <p className="text-[#684A58] dark:text-[#D4B7C3]">
                 PURLA collects only the information needed to operate your account: your email, username, profile details you choose to publish, active session metadata, and messages or media you transmit. We never sell personal data, never collect background GPS location, and enforce privacy visibility rules on the server. Encrypted disaster-recovery backups expire automatically within 30 days after account deletion.
               </p>
-            </div>
+            </PlushCard>
           )}
 
           {tab === 'about' && (
-            <div className="plush-surface rounded-3xl p-6 space-y-4">
+            <PlushCard material="embroidery" className="p-6 space-y-4 text-[#FFF3EA]">
               <h2 className="font-display font-bold text-xl">About PURLA</h2>
-              <p className="text-sm text-[#684A58] dark:text-[#D4B7C3]">
+              <p className="text-sm opacity-90">
                 PURLA — Connection, with a softer touch. Built as a dual-platform (Web + Native Expo Android) social communication platform with transparent ranking and complete data ownership.
               </p>
               <a
                 href="/api/source-archive"
                 download="PURLA-SOURCE.zip"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#C94E83] text-white text-sm font-medium"
+                className="plush-btn plush-mat-satin inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-semibold"
               >
                 <Download className="w-4 h-4" /> Download PURLA-SOURCE.zip
               </a>
-            </div>
+            </PlushCard>
           )}
 
           {tab === 'report' && (
@@ -775,27 +828,26 @@ export function SettingsAndPrivacyCenter() {
               className="plush-surface rounded-3xl p-6 space-y-4"
             >
               <h2 className="font-display font-bold text-xl">Report a Problem</h2>
-              <textarea
+              <PlushTextArea
                 required
                 rows={4}
                 value={bugDetails}
                 onChange={(e) => setBugDetails(e.target.value)}
                 placeholder="Describe what happened and how to reproduce it..."
-                className="w-full rounded-xl px-3.5 py-2 text-sm plush-felt-inset text-[#321323] dark:text-[#F7E8DC] outline-none"
               />
               <PlushButton type="submit">Send Feedback</PlushButton>
             </form>
           )}
 
           {tab === 'delete' && (
-            <div className="plush-surface rounded-3xl p-6 space-y-4 border border-[#C93B52]/30">
-              <h2 className="font-display font-bold text-xl text-[#C93B52]">Delete Your Account</h2>
+            <PlushCard material="velvet" className="p-6 space-y-4 border border-[#C93B52]/35">
+              <h2 className="font-display font-bold text-xl text-[#E54D67]">Delete Your Account</h2>
               <p className="text-sm text-[#684A58] dark:text-[#D4B7C3]">
                 Deleting your account immediately revokes all active sessions, removes your profile details, deletes your active stories and notifications, and clears your personal identifiers. Encrypted system backups expire automatically after 30 days.
               </p>
 
               {deletionResult ? (
-                <div className="p-4 rounded-2xl bg-[#2E8B6E]/10 text-sm space-y-2">
+                <div className="p-4 rounded-2xl bg-[#2E8B6E]/15 text-sm space-y-2">
                   <p className="font-semibold">Account deleted</p>
                   <p>{deletionResult}</p>
                   <PlushButton onClick={logout}>Return to Welcome Screen</PlushButton>
@@ -813,26 +865,24 @@ export function SettingsAndPrivacyCenter() {
                   }}
                   className="space-y-3"
                 >
-                  <input
+                  <PlushTextField
                     required
                     type="password"
                     value={deletePassword}
                     onChange={(e) => setDeletePassword(e.target.value)}
                     placeholder="Confirm your current password"
-                    className="w-full rounded-xl px-3.5 py-2 text-sm plush-felt-inset text-[#321323] dark:text-[#F7E8DC] outline-none"
                   />
-                  <input
+                  <PlushTextField
                     value={deleteReason}
                     onChange={(e) => setDeleteReason(e.target.value)}
                     placeholder="Optional reason for leaving"
-                    className="w-full rounded-xl px-3.5 py-2 text-sm plush-felt-inset text-[#321323] dark:text-[#F7E8DC] outline-none"
                   />
                   <PlushButton type="submit" variant="danger">
                     Permanently Delete Account
                   </PlushButton>
                 </form>
               )}
-            </div>
+            </PlushCard>
           )}
         </div>
       </section>

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Alert, Pressable, SafeAreaView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { PURLA_COLORS } from '../../../../packages/design-tokens';
+import { Alert, SafeAreaView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { PlushCushionCard, PlushTextureOverlay, PurlaAppIcon } from '../../src/components/AndroidPlush';
+import { PlushButton } from '../../src/components/PlushKit';
 import { useAndroidPurla } from '../../src/context/AndroidPurlaContext';
 
 export default function WelcomeScreen() {
@@ -56,14 +56,15 @@ export default function WelcomeScreen() {
             { backgroundColor: theme.feltInset, color: theme.textPrimary, borderColor: theme.borderStrong },
           ]}
         />
-        <Pressable
+        <PlushButton
+          variant="primary"
+          size="lg"
+          label={loading ? 'Signing in...' : 'Sign in'}
+          loading={loading}
+          theme={theme}
+          plushTexture={plushTexture}
           onPress={handleLogin}
-          disabled={loading}
-          style={({ pressed }) => [styles.primaryBtn, pressed && { transform: [{ scale: 0.97 }] }]}
-        >
-          <PlushTextureOverlay enabled={plushTexture} theme={theme} tone="raspberry" />
-          <Text style={styles.primaryBtnText}>{loading ? 'Signing in...' : 'Sign in'}</Text>
-        </Pressable>
+        />
       </PlushCushionCard>
     </SafeAreaView>
   );
@@ -76,18 +77,4 @@ const styles = StyleSheet.create({
   brand: { fontSize: 22, fontWeight: '800', letterSpacing: 0.4 },
   cardTitle: { fontSize: 15, fontWeight: '600' },
   input: { borderRadius: 16, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 13, fontSize: 15 },
-  primaryBtn: {
-    backgroundColor: PURLA_COLORS.raspberryVelvet,
-    borderRadius: 16,
-    paddingVertical: 14,
-    alignItems: 'center',
-    marginTop: 4,
-    overflow: 'hidden',
-    elevation: 4,
-    shadowColor: '#12040B',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 8,
-  },
-  primaryBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
 });

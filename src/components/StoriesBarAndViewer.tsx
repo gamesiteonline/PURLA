@@ -1,9 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Eye, Image as ImageIcon, Pencil, Plus, Send, Trash2, X } from 'lucide-react';
 import type { StoryAudience, StoryItem } from '../../packages/shared-types';
-import { formatRelativeTime } from '../../packages/shared-utils';
+import { PURLA_EMOJIS, formatRelativeTime } from '../../packages/shared-utils';
 import { usePurla } from '../context/PurlaContext';
-import { AvatarView, PlushButton } from './PlushPrimitives';
+import {
+  AvatarView,
+  PlushArtwork,
+  PlushButton,
+  PlushEmojiGlyph,
+  PlushIconButton,
+  PlushSelect,
+  PlushTextField,
+} from './PlushPrimitives';
 
 const STORY_BACKGROUNDS: Record<string, string> = {
   'velvet-raspberry': 'bg-gradient-to-br from-[#C94E83] via-[#A95778] to-[#321323] text-[#F7E8DC]',
@@ -11,6 +19,19 @@ const STORY_BACKGROUNDS: Record<string, string> = {
   'soft-coral': 'bg-gradient-to-br from-[#F18BA7] via-[#C94E83] to-[#A95778] text-white',
   'muted-lavender': 'bg-gradient-to-br from-[#A99AC7] via-[#8b79ad] to-[#321323] text-white',
 };
+
+const STORY_STICKER_CHOICES = [
+  PURLA_EMOJIS.find((e) => e.id === 'heart_raspberry')!,
+  PURLA_EMOJIS.find((e) => e.id === 'teddy_cocoa')!,
+  PURLA_EMOJIS.find((e) => e.id === 'flower_cherry')!,
+  PURLA_EMOJIS.find((e) => e.id === 'crown_plush')!,
+];
+
+const STORY_REACT_CHOICES = [
+  PURLA_EMOJIS.find((e) => e.id === 'heart_raspberry')!,
+  PURLA_EMOJIS.find((e) => e.id === 'star_gold')!,
+  PURLA_EMOJIS.find((e) => e.id === 'confetti_burst')!,
+];
 
 export function StoriesStrip() {
   const { api, token, user, showToast } = usePurla();
@@ -45,7 +66,6 @@ export function StoriesStrip() {
     loadStories();
   }, []);
 
-  // Auto-advance viewer progress
   useEffect(() => {
     if (viewingIndex === null || stories.length === 0) return;
     const current = stories[viewingIndex];
@@ -84,7 +104,6 @@ export function StoriesStrip() {
     e.preventDefault();
     let finalMediaUrl = uploadedImageUrl;
 
-    // If drawing canvas was used on text story, convert canvas overlay if non-empty
     if (drawingMode && canvasRef.current && mediaType === 'text') {
       const form = new FormData();
       const blob = await new Promise<Blob | null>((resolve) => canvasRef.current!.toBlob(resolve, 'image/png'));
@@ -151,7 +170,7 @@ export function StoriesStrip() {
           onClick={() => setCreatorOpen(true)}
           className="flex flex-col items-center gap-1 shrink-0 group cursor-pointer"
         >
-          <div className="w-12 h-12 rounded-2xl plush-cushion flex items-center justify-center text-[#DF6698] group-hover:scale-105 transition-transform">
+          <div className="w-12 h-12 rounded-2xl plush-mat-embroidery flex items-center justify-center text-[#FFF3EA] group-hover:scale-105 transition-transform">
             <Plus className="w-5 h-5" />
           </div>
           <span className="text-[11px] font-semibold text-[#623D4E] dark:text-[#E3C7D3]">Add story</span>
@@ -168,7 +187,7 @@ export function StoriesStrip() {
                 s.viewedByMe ? 'bg-[#321323]/25 dark:bg-[#F7E8DC]/20' : 'plush-medallion'
               }`}
             >
-              <AvatarView src={s.authorAvatar} name={s.authorName} size="md" />
+              <AvatarView src={s.authorAvatar} name={s.authorName} size="md" embroidered={!s.viewedByMe} />
             </div>
             <span className="text-[11px] font-semibold max-w-[64px] truncate text-[#321323] dark:text-[#F7E8DC]">
               {s.authorId === user?.id ? 'You' : s.authorName.split(' ')[0]}
@@ -180,13 +199,12 @@ export function StoriesStrip() {
       {/* Story Viewer Modal */}
       {currentStory && viewingIndex !== null && (
         <div className="fixed inset-0 z-50 bg-[#160A11]/95 backdrop-blur-md flex items-center justify-center p-4" role="dialog" aria-modal="true">
-          <div className="relative w-full max-w-md h-[620px] rounded-3xl overflow-hidden shadow-2xl border border-[#F7E8DC]/15 flex flex-col">
-            {/* Progress segments */}
+          <div className="plush-animate-pop relative w-full max-w-md h-[620px] rounded-3xl overflow-hidden shadow-2xl border border-[#F7E8DC]/20 flex flex-col">
             <div className="absolute top-3 left-3 right-3 z-20 flex gap-1.5">
               {stories.map((st, idx) => (
-                <div key={st.id} className="h-1 flex-1 rounded-full bg-white/25 overflow-hidden">
+                <div key={st.id} className="h-1.5 flex-1 rounded-full bg-white/25 overflow-hidden">
                   <div
-                    className={`h-full bg-white transition-all ${
+                    className={`h-full bg-[#F7E8DC] transition-all ${
                       idx < viewingIndex ? 'w-full' : idx === viewingIndex ? 'w-full duration-[6000ms] ease-linear' : 'w-0'
                     }`}
                   />
@@ -194,8 +212,7 @@ export function StoriesStrip() {
               ))}
             </div>
 
-            {/* Header */}
-            <div className="absolute top-6 left-4 right-4 z-20 flex items-center justify-between text-white">
+            <div className="absolute top-7 left-4 right-4 z-20 flex items-center justify-between text-white">
               <div className="flex items-center gap-2.5">
                 <AvatarView src={currentStory.authorAvatar} name={currentStory.authorName} size="sm" />
                 <div>
@@ -207,25 +224,25 @@ export function StoriesStrip() {
               </div>
               <div className="flex items-center gap-1.5">
                 {currentStory.authorId === user?.id && (
-                  <button
+                  <PlushIconButton
+                    size="sm"
+                    variant="danger"
                     onClick={async () => {
                       await api.deleteStory(currentStory.id);
                       setViewingIndex(null);
                       loadStories();
                       showToast('Story deleted');
                     }}
-                    className="p-2 rounded-xl bg-black/35 hover:bg-black/55 cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
-                  </button>
+                  </PlushIconButton>
                 )}
-                <button onClick={() => setViewingIndex(null)} className="p-2 rounded-xl bg-black/35 hover:bg-black/55 cursor-pointer">
+                <PlushIconButton size="sm" variant="velvet" onClick={() => setViewingIndex(null)}>
                   <X className="w-4 h-4" />
-                </button>
+                </PlushIconButton>
               </div>
             </div>
 
-            {/* Story Body */}
             <div
               className={`flex-1 flex flex-col items-center justify-center p-8 relative ${
                 STORY_BACKGROUNDS[currentStory.backgroundStyle] || STORY_BACKGROUNDS['velvet-raspberry']
@@ -245,12 +262,16 @@ export function StoriesStrip() {
                   <p className="font-display font-bold text-2xl leading-snug drop-shadow-sm">{currentStory.textContent}</p>
                 )}
                 {currentStory.stickers.length > 0 && (
-                  <div className="flex justify-center gap-2 text-2xl">{currentStory.stickers.join(' ')}</div>
+                  <div className="flex justify-center gap-2.5">
+                    {currentStory.stickers.map((tk, i) => (
+                      <PlushEmojiGlyph key={i} token={tk} size={34} />
+                    ))}
+                  </div>
                 )}
               </div>
 
               {currentStory.caption && (
-                <div className="absolute bottom-20 left-4 right-4 z-10 p-3 rounded-2xl bg-black/45 backdrop-blur-sm text-white text-xs text-center">
+                <div className="absolute bottom-20 left-4 right-4 z-10 p-3 rounded-2xl plush-panel text-white text-xs text-center">
                   {currentStory.caption}
                 </div>
               )}
@@ -258,33 +279,32 @@ export function StoriesStrip() {
               <button
                 onClick={() => setViewingIndex((i) => (i && i > 0 ? i - 1 : 0))}
                 aria-label="Previous story"
-                className="absolute left-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/25 text-white cursor-pointer"
+                className="absolute left-2 top-1/2 -translate-y-1/2 p-2 rounded-full plush-cushion text-white cursor-pointer"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
               <button
                 onClick={() => setViewingIndex((i) => (i !== null && i + 1 < stories.length ? i + 1 : null))}
                 aria-label="Next story"
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/25 text-white cursor-pointer"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full plush-cushion text-white cursor-pointer"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Footer reactions & reply */}
-            <div className="p-3 bg-[#210F19] text-white space-y-2">
-              <div className="flex items-center justify-between text-xs text-[#D4B7C3]">
+            <div className="p-3 plush-velvet-shell text-white space-y-2">
+              <div className="flex items-center justify-between text-xs text-[#E3C7D3]">
                 <span className="inline-flex items-center gap-1.5 font-mono-tabular">
                   <Eye className="w-3.5 h-3.5" /> {currentStory.viewsCount} views
                 </span>
                 <div className="flex gap-1.5">
-                  {['💜', '✨', '👏'].map((em) => (
+                  {STORY_REACT_CHOICES.map((em) => (
                     <button
-                      key={em}
-                      onClick={() => api.reactStory(currentStory.id, em).then(loadStories)}
-                      className="px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 cursor-pointer"
+                      key={em.id}
+                      onClick={() => api.reactStory(currentStory.id, em.token).then(loadStories)}
+                      className="p-1.5 rounded-full plush-cushion plush-btn cursor-pointer"
                     >
-                      {em}
+                      <PlushArtwork kind={em.artwork} size={18} />
                     </button>
                   ))}
                 </div>
@@ -296,11 +316,11 @@ export function StoriesStrip() {
                     value={replyText}
                     onChange={(e) => setReplyText(e.target.value)}
                     placeholder={`Reply to ${currentStory.authorName}...`}
-                    className="flex-1 rounded-xl px-3 py-2 text-xs bg-white/10 text-white placeholder:text-white/50 outline-none"
+                    className="flex-1 rounded-full px-3.5 py-2 text-xs plush-felt-inset text-white placeholder:text-white/55 outline-none"
                   />
-                  <button type="submit" className="p-2 rounded-xl bg-[#C94E83] text-white cursor-pointer">
+                  <PlushButton type="submit" size="sm">
                     <Send className="w-3.5 h-3.5" />
-                  </button>
+                  </PlushButton>
                 </form>
               )}
             </div>
@@ -310,35 +330,34 @@ export function StoriesStrip() {
 
       {/* Story Creator Modal */}
       {creatorOpen && (
-        <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true">
-          <form onSubmit={handleCreateStory} className="plush-surface rounded-3xl max-w-lg w-full p-6 space-y-4">
+        <div className="fixed inset-0 z-50 bg-[#14050D]/65 backdrop-blur-md flex items-center justify-center p-4" role="dialog" aria-modal="true">
+          <form onSubmit={handleCreateStory} className="plush-animate-pop plush-panel rounded-3xl max-w-lg w-full p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="font-display font-bold text-lg">Create 24-Hour Story</h3>
-              <button type="button" onClick={() => setCreatorOpen(false)}>
+              <PlushIconButton type="button" size="sm" variant="velvet" onClick={() => setCreatorOpen(false)}>
                 <X className="w-4 h-4" />
-              </button>
+              </PlushIconButton>
             </div>
 
             <div className="flex gap-2">
-              <label className="px-3 py-2 rounded-xl bg-[#F7E8DC] dark:bg-[#2C1422] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer">
+              <label className="px-3.5 py-2 rounded-2xl plush-cushion plush-btn text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
                 <ImageIcon className="w-4 h-4" />
                 Upload Photo
                 <input type="file" accept="image/*" className="hidden" onChange={handleImagePick} />
               </label>
-              <button
+              <PlushButton
                 type="button"
+                size="sm"
+                variant={drawingMode ? 'primary' : 'secondary'}
                 onClick={() => setDrawingMode(!drawingMode)}
-                className={`px-3 py-2 rounded-xl text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer ${
-                  drawingMode ? 'bg-[#C94E83] text-white' : 'bg-[#F7E8DC] dark:bg-[#2C1422]'
-                }`}
               >
                 <Pencil className="w-4 h-4" /> Draw Sketch
-              </button>
+              </PlushButton>
             </div>
 
-            <div className={`relative rounded-2xl p-6 min-h-[190px] flex flex-col justify-center ${STORY_BACKGROUNDS[bgStyle]}`}>
+            <div className={`relative rounded-3xl p-6 min-h-[190px] flex flex-col justify-center ${STORY_BACKGROUNDS[bgStyle]}`}>
               {uploadedImageUrl && (
-                <img src={uploadedImageUrl} alt="Story upload" className="w-full max-h-44 object-cover rounded-xl mb-3" />
+                <img src={uploadedImageUrl} alt="Story upload" className="w-full max-h-44 object-cover rounded-2xl mb-3" />
               )}
               <textarea
                 rows={3}
@@ -388,44 +407,50 @@ export function StoriesStrip() {
                     key={k}
                     type="button"
                     onClick={() => setBgStyle(k)}
-                    className={`w-6 h-6 rounded-full border-2 ${STORY_BACKGROUNDS[k]} ${
-                      bgStyle === k ? 'border-[#321323] dark:border-white scale-110' : 'border-transparent'
+                    className={`w-7 h-7 rounded-full border-2 cursor-pointer ${STORY_BACKGROUNDS[k]} ${
+                      bgStyle === k ? 'border-[#FFF5EE] scale-110' : 'border-transparent'
                     }`}
                   />
                 ))}
               </div>
-              <div className="flex items-center gap-1">
-                {['🧵', '✨', '💜', '🌸'].map((st) => (
-                  <button
-                    key={st}
-                    type="button"
-                    onClick={() => setStickers((prev) => (prev.includes(st) ? prev.filter((x) => x !== st) : [...prev, st]))}
-                    className={`px-2 py-1 rounded-lg text-sm cursor-pointer ${
-                      stickers.includes(st) ? 'bg-[#C94E83]/20' : 'hover:bg-[#F7E8DC]'
-                    }`}
-                  >
-                    {st}
-                  </button>
-                ))}
+              <div className="flex items-center gap-1.5">
+                {STORY_STICKER_CHOICES.map((st) => {
+                  const active = stickers.includes(st.token);
+                  return (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() =>
+                        setStickers((prev) =>
+                          prev.includes(st.token) ? prev.filter((x) => x !== st.token) : [...prev, st.token]
+                        )
+                      }
+                      className={`p-1.5 rounded-2xl plush-btn cursor-pointer ${
+                        active ? 'plush-medallion' : 'plush-cushion'
+                      }`}
+                    >
+                      <PlushArtwork kind={st.artwork} size={22} />
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+              <PlushTextField
                 value={caption}
                 onChange={(e) => setCaption(e.target.value)}
                 placeholder="Caption (optional)"
-                className="rounded-xl px-3 py-2 text-xs bg-[#FAF5F1] dark:bg-[#160A11] border border-[#321323]/15"
               />
-              <select
+              <PlushSelect
                 value={audience}
-                onChange={(e) => setAudience(e.target.value as StoryAudience)}
-                className="rounded-xl px-3 py-2 text-xs bg-[#FAF5F1] dark:bg-[#160A11] border border-[#321323]/15"
-              >
-                <option value="everyone">Audience: Everyone</option>
-                <option value="contacts">Audience: Contacts only</option>
-                <option value="close_friends">Audience: Close friends</option>
-              </select>
+                onChange={(val) => setAudience(val)}
+                options={[
+                  { value: 'everyone', label: 'Audience: Everyone' },
+                  { value: 'contacts', label: 'Audience: Contacts only' },
+                  { value: 'close_friends', label: 'Audience: Close friends' },
+                ]}
+              />
             </div>
 
             <div className="flex justify-end gap-2">

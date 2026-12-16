@@ -25,6 +25,14 @@ function RootNavigator() {
             <Stack.Screen name="chat/[id]" options={{ title: 'Conversation' }} />
             <Stack.Screen name="social/feed" options={{ title: 'PURLA Feed & Stories' }} />
             <Stack.Screen name="privacy-center" options={{ title: 'Privacy & Security Center' }} />
+            <Stack.Screen name="notifications" options={{ title: 'Notifications & Sound Studio' }} />
+            <Stack.Screen
+              name="call"
+              options={{
+                headerShown: false,
+                presentation: 'fullScreenModal',
+              }}
+            />
           </>
         )}
       </Stack>
