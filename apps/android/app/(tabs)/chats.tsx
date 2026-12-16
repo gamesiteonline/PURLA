@@ -20,7 +20,8 @@ export default function ChatsTab() {
     <View style={[styles.container, { backgroundColor: theme.canvas }]}>
       <PlushTextureOverlay enabled={plushTexture} theme={theme} />
 
-      <View style={[styles.quickBar, { backgroundColor: theme.velvetShell, borderBottomColor: theme.borderSubtle }]}>
+      <View style={[styles.quickBar, { backgroundColor: theme.velvetShell, borderBottomColor: theme.borderSubtle, overflow: 'hidden' }]}>
+        <PlushTextureOverlay enabled={plushTexture} theme={theme} tone="velvetShell" />
         <Pressable
           onPress={() => router.push('/social/feed')}
           style={[styles.quickBtn, { backgroundColor: theme.surfacePlush, borderColor: theme.borderSubtle }]}

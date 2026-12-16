@@ -56,7 +56,7 @@ export default function ConversationScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={84}
     >
-      <PlushTextureOverlay enabled={plushTexture} theme={theme} />
+      <PlushTextureOverlay enabled={plushTexture} theme={theme} tone="canvas" />
 
       <FlatList
         data={messages}
@@ -78,15 +78,20 @@ export default function ConversationScreen() {
                       alignSelf: 'flex-start',
                       backgroundColor: theme.bubbleIncoming,
                       borderColor: theme.borderSubtle,
-                      borderWidth: 1,
+                      borderWidth: 1.5,
                       borderBottomLeftRadius: 6,
                     },
               ]}
             >
+              <PlushTextureOverlay
+                enabled={plushTexture}
+                theme={theme}
+                tone={mine ? 'raspberry' : 'surfacePlush'}
+              />
               <Text style={{ color: mine ? theme.bubbleOutgoingText : theme.bubbleIncomingText, fontSize: 15 }}>
                 {item.body}
               </Text>
-              <Text style={{ color: mine ? 'rgba(255,255,255,0.75)' : theme.textMuted, fontSize: 10, marginTop: 4 }}>
+              <Text style={{ color: mine ? 'rgba(255,255,255,0.78)' : theme.textMuted, fontSize: 10, marginTop: 4 }}>
                 {item.status}
               </Text>
             </View>
@@ -95,6 +100,7 @@ export default function ConversationScreen() {
       />
 
       <View style={[styles.composer, { backgroundColor: theme.velvetShell, borderTopColor: theme.borderSubtle }]}>
+        <PlushTextureOverlay enabled={plushTexture} theme={theme} tone="velvetShell" />
         <Pressable
           onPress={handlePickImage}
           style={[styles.iconBtn, { backgroundColor: theme.surfacePlush, borderColor: theme.borderSubtle }]}
@@ -118,6 +124,7 @@ export default function ConversationScreen() {
           ]}
         />
         <Pressable onPress={handleSend} style={styles.sendBtn}>
+          <PlushTextureOverlay enabled={plushTexture} theme={theme} tone="raspberry" />
           <Text style={{ color: '#FFF', fontWeight: '700' }}>Send</Text>
         </Pressable>
       </View>
@@ -131,14 +138,15 @@ const styles = StyleSheet.create({
   bubble: {
     maxWidth: '80%',
     padding: 13,
-    borderRadius: 20,
-    elevation: 3,
+    borderRadius: 22,
+    overflow: 'hidden',
+    elevation: 5,
     shadowColor: '#0A0207',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.28,
-    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.36,
+    shadowRadius: 8,
   },
-  composer: { flexDirection: 'row', alignItems: 'center', padding: 10, gap: 8, borderTopWidth: 1 },
+  composer: { flexDirection: 'row', alignItems: 'center', padding: 10, gap: 8, borderTopWidth: 1, overflow: 'hidden' },
   iconBtn: { paddingHorizontal: 10, paddingVertical: 9, borderRadius: 14, borderWidth: 1 },
   input: { flex: 1, borderRadius: 18, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10, fontSize: 15 },
   sendBtn: {
@@ -146,6 +154,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 16,
-    elevation: 4,
+    overflow: 'hidden',
+    elevation: 5,
   },
 });

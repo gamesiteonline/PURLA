@@ -61,6 +61,7 @@ export default function WelcomeScreen() {
           disabled={loading}
           style={({ pressed }) => [styles.primaryBtn, pressed && { transform: [{ scale: 0.97 }] }]}
         >
+          <PlushTextureOverlay enabled={plushTexture} theme={theme} tone="raspberry" />
           <Text style={styles.primaryBtnText}>{loading ? 'Signing in...' : 'Sign in'}</Text>
         </Pressable>
       </PlushCushionCard>
@@ -81,6 +82,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 4,
+    overflow: 'hidden',
     elevation: 4,
     shadowColor: '#12040B',
     shadowOffset: { width: 0, height: 4 },
