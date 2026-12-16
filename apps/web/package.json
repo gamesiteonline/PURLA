@@ -1,0 +1,10 @@
+{
+  "name": "@purla/web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PURLA Web Application entry package (served from workspace root Vite + Express server on port 3000)",
+  "scripts": {
+    "dev": "cd ../.. && npm run dev",
+    "build": "cd ../.. && npm run build"
+  }
+}

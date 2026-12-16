@@ -1,0 +1,23 @@
+android {
+    namespace "app.purla.mobile"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "app.purla.mobile"
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix ".debug"
+        }
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+        }
+    }
+}

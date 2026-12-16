@@ -1,0 +1,6 @@
+{
+  "name": "PURLA — Connection, With A Softer Touch",
+  "description": "PURLA is an independent social communication platform combining private & group messaging, WebRTC calling, stories, social feed, communities, channels, and a comprehensive privacy & security center.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
