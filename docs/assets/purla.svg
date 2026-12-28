@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1280 412" width="1280" height="412">
+  <title>PURLA · Connection, with a softer touch.</title>
+  <desc>Raspberry and cream conversation cushions with stitched edges and champagne stars.</desc>
+  <defs>
+    <linearGradient id="canvas" x1="0" y1=".1" x2="1" y2=".5">
+      <stop stop-color="#fff5e9"/><stop offset=".56" stop-color="#fff0eb"/><stop offset="1" stop-color="#f8b5c7"/>
+    </linearGradient>
+    <radialGradient id="berry" cx=".37" cy=".26" r=".76">
+      <stop stop-color="#ff6486"/><stop offset=".6" stop-color="#e11959"/><stop offset=".89" stop-color="#ae073e"/><stop offset="1" stop-color="#890536"/>
+    </radialGradient>
+    <radialGradient id="milk" cx=".36" cy=".3" r=".77">
+      <stop stop-color="#fffef9"/><stop offset=".59" stop-color="#ffefdc"/><stop offset=".9" stop-color="#f5cba8"/><stop offset="1" stop-color="#c78471"/>
+    </radialGradient>
+    <linearGradient id="gold" x2=".86" y2=".52">
+      <stop stop-color="#b67638"/><stop offset=".28" stop-color="#ffcd86"/><stop offset=".5" stop-color="#fffbda"/><stop offset=".76" stop-color="#e89f4b"/><stop offset="1" stop-color="#a54d32"/>
+    </linearGradient>
+    <linearGradient id="edge" x2=".3" y2="1">
+      <stop stop-color="#ffadc1"/><stop offset=".45" stop-color="#f64a71"/><stop offset="1" stop-color="#890034"/>
+    </linearGradient>
+    <filter id="shade" x="-.4" y="-.4" width="1.8" height="2">
+      <feGaussianBlur stdDeviation="13"/>
+    </filter>
+    <path id="cushion" d="M-166-4Q-166-116-58-116H58Q166-116 166-4V4Q166 112 58 112H-45C-75 132-121 150-132 142C-140 135-118 105-121 96Q-166 74-166 4Z"/>
+    <path id="heart" d="M0 68C-16 60-82 22-82-22C-82-68-34-85 0-49C34-85 82-68 82-22C82 22 16 60 0 68Z"/>
+    <path id="star" fill="url(#gold)" d="M0-39C5-39 5-17 13-11S39-6 39 0S20 5 12 12S6 39 0 39S-5 18-13 11S-39 6-39 0S-19-6-12-13S-6-39 0-39Z"/>
+  </defs>
+  <rect width="1280" height="412" rx="42" fill="url(#canvas)"/>
+  <rect x="15" y="15" width="1250" height="382" rx="31" fill="none" stroke="#ac244d" stroke-opacity=".35" stroke-dasharray="6 8" stroke-width="2"/>
+  <g fill="none" transform="translate(185 0) scale(.835 1) rotate(-14 950 210)">
+    <ellipse cx="950" cy="210" rx="307" ry="137" stroke="white" stroke-width="2"/>
+    <ellipse cx="950" cy="210" rx="318" ry="147" stroke="#bc2c5b" stroke-opacity=".38" stroke-width="2" stroke-dasharray="4 8"/>
+  </g>
+  <g transform="translate(94 118)" fill="none" stroke="#401428" stroke-width="29" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M0 110V0H42C90 0 90 66 42 66H0M119 0V65C119 131 206 131 206 65V0M255 110V0H296C345 0 345 63 296 63H255M296 63L334 110M380 0V110H444M484 110L528 1Q534-11 540 1L584 110M501 75H567"/>
+  </g>
+  <text x="78" y="315" font-family="Georgia,'Times New Roman',serif" font-size="48" font-style="italic" fill="#a80b45">Connection, with a softer touch.</text>
+  <g transform="translate(888 168) rotate(-14)">
+    <use xlink:href="#cushion" y="24" fill="#8e1244" opacity=".32" filter="url(#shade)"/>
+    <use xlink:href="#cushion" y="9" fill="#930737"/>
+    <use xlink:href="#cushion" fill="url(#berry)" stroke="url(#edge)" stroke-width="5"/>
+    <use xlink:href="#cushion" transform="scale(.91 .88)" fill="none" stroke="#75042d" stroke-opacity=".48" stroke-width="5"/>
+    <use xlink:href="#cushion" transform="translate(0 -2) scale(.91 .88)" fill="none" stroke="#ff97a9" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="7 7"/>
+    <use xlink:href="#heart" y="7" fill="#a80f39"/>
+    <use xlink:href="#heart" fill="url(#milk)" stroke="#ffe4c4" stroke-width="3"/>
+    <use xlink:href="#heart" transform="scale(.92)" fill="none" stroke="#d59a76" stroke-width="2" stroke-dasharray="4 4"/>
+  </g>
+  <g transform="translate(1073 261) rotate(13) scale(-.7 .7)">
+    <use xlink:href="#cushion" y="19" fill="#771538" opacity=".42" filter="url(#shade)"/>
+    <use xlink:href="#cushion" y="8" fill="#d89581"/>
+    <use xlink:href="#cushion" fill="url(#milk)" stroke="#fff4e5" stroke-width="4"/>
+    <use xlink:href="#cushion" transform="scale(.91 .88)" fill="none" stroke="#dc9d81" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="7 7"/>
+    <g fill="url(#berry)"><circle cx="-72" r="24"/><circle r="24"/><circle cx="72" r="24"/></g>
+  </g>
+  <use xlink:href="#heart" transform="translate(1149 110) rotate(19) scale(.43)" fill="url(#berry)" stroke="url(#edge)" stroke-width="5"/>
+  <use xlink:href="#star" transform="translate(1060 67) rotate(6) scale(.71)"/>
+  <use xlink:href="#star" transform="translate(870 339) rotate(8) scale(.65)"/>
+  <use xlink:href="#star" transform="translate(723 86) rotate(-10) scale(.44)"/>
+</svg>

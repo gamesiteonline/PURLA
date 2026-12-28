@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="226" height="54" viewBox="0 0 226 54">
+  <title>Download APK</title>
+  <defs><linearGradient id="raspberry" x2=".22" y2="1"><stop stop-color="#d61d5f"/><stop offset="1" stop-color="#a70741"/></linearGradient></defs>
+  <rect x="1" y="1" width="224" height="52" rx="26" fill="url(#raspberry)" stroke="#f89ab4"/>
+  <path d="M40 16V31M33 25L40 32L47 25M30 32V35Q30 38 33 38H47Q50 38 50 35V32" fill="none" stroke="white" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="130" y="33" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="white">Download APK</text>
+</svg>
